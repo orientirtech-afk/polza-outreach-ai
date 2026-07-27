@@ -1,0 +1,51 @@
+﻿company,website,email,mx_valid,contact_name,contact_position,needs_manual_check,note
+Битрикс24,bitrix24.ru,sales@bitrix24.ru,True,,,False,ok
+AmoCRM,amocrm.ru,support@amocrm.ru,True,,,False,ok
+RetailCRM,retailcrm.ru,sales@retailcrm.ru,True,,,False,ok
+МойСклад,moysklad.ru,partners@moysklad.ru,True,Котельный Сервис,Основатель,False,ok
+Контур.Эльба,kontur.ru,info@kontur.ru,True,,,False,ok
+Skyeng для бизнеса,business.skyeng.ru,,False,,,True,"email not on site, guessed by pattern"
+Yclients,yclients.com,sales@yclients.com,True,,,False,ok
+Carrot Quest,carrotquest.io,sales@carrotquest.io,True,,,False,ok
+Mindbox,mindbox.ru,info@mindbox.ru,True,Семён Миканёв,Генеральный директор,False,ok
+SalesapCRM,salesap.ru,info@salesap.ru,True,,,False,ok
+Pledin,pledin.ru,,False,,,True,"site unavailable, no email guessed"
+Workle,workle.ru,sales@workle.ru,True,,,False,ok
+Группа СОЛЛЕРС,sollers-auto.com,sales@sollers-auto.com,True,,,False,ok
+КАМАЗ,kamaz.ru,sales@kamaz.ru,True,Правление Ревизионная,Генеральный директор,False,ok
+Трансмашхолдинг,tmhcompany.com,,False,,,True,"site unavailable, no email guessed"
+СИБУР,sibur.ru,info@sibur.ru,True,,,False,ok
+Уралхиммаш,uralchem.com,sales@uralchem.com,True,,,False,ok
+Аргус-Телеком,argustelecom.ru,sales@argustelecom.ru,True,,,False,ok
+НПО «Искра»,iskra.ru,,False,,,True,"site unavailable, no email guessed"
+Концерн «Созвездие»,sozvezdie.ru,sozvezdie@sozvezdie.ru,True,,,False,ok
+Энергомера,energomera.ru,sales@energomera.ru,True,Отзывы Сертификаты,Основатель,False,ok
+Завод «Молмаш»,molmash.ru,sales@molmash.ru,True,,,False,ok
+ВКонтакте для бизнеса,business.vk.com,sales@business.vk.com,True,,,False,ok
+Aitarget,aitarget.com,sales@aitarget.com,True,,,False,ok
+Pixonic,pixonic.com,sales@pixonic.com,True,,,False,ok
+Progression,progression.ru,sales@progression.ru,True,,,False,ok
+Ашманов и партнёры,ashmanov.com,sales@ashmanov.com,True,,,False,ok
+Adventum,adventum.ru,hr@adventum.ru,True,,,False,ok
+i-Media,i-media.ru,sales@i-media.ru,True,Ирина Жолдош,Генеральный директор,False,ok
+Performance Lab,performance-lab.ru,sales@performance-lab.ru,True,,,False,ok
+СДЭК,cdek.ru,sales@cdek.ru,True,,,False,ok
+Boxberry,boxberry.ru,sales@boxberry.ru,True,,,False,ok
+ПЭК,pecom.ru,sales@pecom.ru,True,,,False,ok
+Деловые Линии,dellin.ru,sales@dellin.ru,True,,,False,ok
+Кит Логистик,kit-spb.ru,sales@kit-spb.ru,True,,,False,ok
+Ратэк,ratek.su,,False,,,True,"site unavailable, no email guessed"
+Логистический парк «Северный»,lpseverny.ru,,False,,,True,"site unavailable, no email guessed"
+БДО Юникон,bdo.ru,sales@bdo.ru,True,,,False,ok
+ФБК Право,fbk.ru,sales@fbk.ru,True,,,False,ok
+КРОК Консалтинг,croc.ru,sales@croc.ru,True,,,False,ok
+IBS,ibs.ru,sales@ibs.ru,True,Григорий Кочаров,Генеральный Директор,False,ok
+Custis,custis.ru,sales@custis.ru,True,,,False,ok
+Ladomir,ladomir.ru,sales@ladomir.ru,True,,,False,ok
+B1,b1.team,,False,,,True,"email not on site, guessed by pattern"
+Яков и Партнёры,yakov.partners,sales@yakov.partners,True,,,False,ok
+Тинькофф Бизнес,tinkoff.ru,sales@tinkoff.ru,True,,,False,ok
+Точка для бизнеса,tochka.com,sales@tochka.com,True,,,False,ok
+Модульбанк,modulbank.ru,sales@modulbank.ru,True,,,False,ok
+Делобанк,delobank.ru,,False,,,True,"site unavailable, no email guessed"
+Совкомбанк Бизнес,sovcombank.ru,sales@sovcombank.ru,True,,,False,ok
