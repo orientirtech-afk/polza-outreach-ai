@@ -28,8 +28,9 @@ import pandas as pd
 from tqdm import tqdm
 
 import cache
-from config import OUTPUT_DIR, MAX_WORKERS
-from scraper import crawl_site, get_domain
+import status as status_mod
+from config import OUTPUT_DIR, MAX_WORKERS, MODEL, PROMPT_VERSION, SCHEMA_VERSION
+from scraper import crawl_site_with_status, get_domain
 from extractor import extract_contacts, check_mx
 from llm import analyze_company
 from outreach import generate_sequence
@@ -52,30 +53,39 @@ def process_company(row: dict, gen_emails: bool = True) -> dict:
         existing_email = ""
 
     if not website:
-        return {**row, "error": "no website"}
+        return status_mod.annotate({**row}, status_mod.NO_WEBSITE, "no website")
 
-    cache_key = f"main_{website}_{'emails' if gen_emails else 'noemails'}"
-    cached = cache.load(cache_key)
+    llm_cache_key = cache.llm_key(website, MODEL, PROMPT_VERSION, SCHEMA_VERSION, gen_emails)
+    cached = cache.load(llm_cache_key, namespace="llm")
     if cached:
         return cached
 
     try:
-        # 1. Скрапинг сайта.
-        text = crawl_site(website)
+        # 1. Сырой краул: сначала из raw-кэша, иначе живой обход.
+        text = cache.load(cache.raw_key(website), namespace="raw")
+        if text:
+            text = text.get("text") if isinstance(text, dict) else text
+        crawl_status = status_mod.OK
         if not text:
-            result = {**row, "error": "site unavailable"}
-            cache.save(cache_key, result)
-            return result
+            text, crawl_status = crawl_site_with_status(website)
+            if text:
+                cache.save(cache.raw_key(website), {"text": text}, namespace="raw")
+        if not text:
+            return status_mod.annotate({**row}, crawl_status, "site unavailable")
 
         # 2. Email-контакты.
+        contact_status = status_mod.OK
         if existing_email:
             mx = check_mx(existing_email)
             contacts = {"email": existing_email, "mx_valid": mx, "emails_found": []}
         else:
             contacts = extract_contacts(text, hint_domain=get_domain(website))
+            if not contacts.get("email") and not contacts.get("emails_found"):
+                contact_status = status_mod.NO_CONTACTS
 
         # 3. LLM-анализ.
         ai = analyze_company(text)
+        ai_status = ai.pop("_status", status_mod.OK)
 
         # 4. Email-цепочка.
         emails = {}
@@ -87,10 +97,12 @@ def process_company(row: dict, gen_emails: bool = True) -> dict:
             }
             emails = generate_sequence(company_for_outreach)
 
-        # 5. Склейка результата.
+        # 5. Склейка результата: итоговый статус — худший из этапов.
+        final_status = status_mod.worst(crawl_status, contact_status, ai_status)
         result = {
             "company": name,
             "website": website,
+            "status": final_status,
             "email": contacts.get("email") or "",
             "mx_valid": bool(contacts.get("mx_valid")),
             "industry": ai.get("industry"),
@@ -108,12 +120,13 @@ def process_company(row: dict, gen_emails: bool = True) -> dict:
                 result[f"{n}_subject"] = block.get("subject", "")
                 result[f"{n}_body"] = block.get("body", "")
 
-        cache.save(cache_key, result)
+        if not status_mod.is_error_status(final_status):
+            cache.save(llm_cache_key, result, namespace="llm")
         return result
 
     except Exception as e:
         logger.exception(f"Error processing {name} ({website}): {e}")
-        return {**row, "error": str(e)}
+        return status_mod.annotate({**row}, status_mod.ERROR, str(e))
 
 
 # =========================
@@ -151,14 +164,16 @@ def main():
     total = len(results)
     with_email = sum(1 for r in results if r.get("email"))
     with_pers = sum(1 for r in results if r.get("personalization"))
-    errors = sum(1 for r in results if r.get("error"))
+    by_status = {s: sum(1 for r in results if r.get("status") == s) for s in status_mod.ALL}
 
     logger.info(f"Done. Saved: {args.output}")
-    logger.info(f"  total: {total}, with_email: {with_email}, with_personalization: {with_pers}, errors: {errors}")
+    logger.info(f"  total: {total}, with_email: {with_email}, with_personalization: {with_pers}")
+    logger.info(f"  by status: {by_status}")
 
     print()
     print(f"✅ Saved: {args.output}")
-    print(f"   total: {total}, with_email: {with_email}, with_pers: {with_pers}, errors: {errors}")
+    print(f"   total: {total}, with_email: {with_email}, with_pers: {with_pers}")
+    print(f"   by status: {by_status}")
 
 
 if __name__ == "__main__":

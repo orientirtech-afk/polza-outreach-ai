@@ -115,11 +115,14 @@ def fetch_page(url: str) -> str | None:
 # =========================
 
 
-def crawl_site(domain: str) -> str:
+def crawl_site_with_status(domain: str) -> tuple[str, str]:
     """
-    Обходит главную + типовые подстраницы сайта.
-    Возвращает склеенный текст (с метками SOURCE перед каждым блоком).
+    Как crawl_site, но возвращает (текст, статус):
+    `ok` — хотя бы одна страница загрузилась,
+    `site_unavailable` — ни одна.
     """
+    from status import OK, SITE_UNAVAILABLE
+
     base_url = normalize_url(domain)
     collected = []
 
@@ -129,5 +132,15 @@ def crawl_site(domain: str) -> str:
         if text:
             collected.append(f"SOURCE: {url}\nCONTENT: {text}")
 
-    result = "\n\n".join(collected)
-    return result[:MAX_TEXT_LENGTH]
+    if not collected:
+        return "", SITE_UNAVAILABLE
+    return "\n\n".join(collected)[:MAX_TEXT_LENGTH], OK
+
+
+def crawl_site(domain: str) -> str:
+    """
+    Обходит главную + типовые подстраницы сайта.
+    Возвращает склеенный текст (с метками SOURCE перед каждым блоком).
+    """
+    text, _status = crawl_site_with_status(domain)
+    return text

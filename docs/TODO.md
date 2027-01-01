@@ -11,13 +11,23 @@
       **Критерий:** `pytest` в чистом `.venv` — 21 passed.
       **Сделано 01.01:** `.venv` на Python 3.11.9, `requirements.txt` + pytest,
       `21 passed in 0.69s`. См. `DONE.md`.
-- [ ] Статусы и таксономия ошибок: разделить `server_down`,
+- [x] Статусы и таксономия ошибок: разделить `server_down`,
       `site_unavailable`, `no_contacts`, `refused`, `bad_json` —
-      сейчас всё сливается в пустые значения.
+      сейчас всё сливалось в пустые значения.
       **Критерий:** каждый прогон даёт статус на компанию, silent fallback = 0.
-- [ ] Разделить кэш: `cache/raw/` (краул) и `cache/llm/` (модель + промпт +
-      schema + версия входных данных) — сейчас смешаны.
+      **Сделано 01.01:** модуль `status.py` (`ok`, `no_website`,
+      `site_unavailable`, `no_contacts`, `refused`, `bad_json`, `llm_empty`,
+      `error`); `main.py` пишет `status` в каждую строку, сводка `by status`
+      в конце; `llm.py` — `_status` + refusal-детект; `scraper.py` —
+      `crawl_site_with_status`. 13 новых тестов, всего 34 passed.
+- [x] Разделить кэш: `cache/raw/` (краул) и `cache/llm/` (модель + промпт +
+      schema + версия входных данных) — раньше смешаны.
       **Критерий:** смена модели/промпта не отдаёт устаревшие результаты.
+      **Сделано 01.01:** `cache.py` — неймспейсы `raw`/`llm`,
+      версионированный `llm_key(domain|model|prompt|schema|mode)`,
+      `TIMEOUT` 5 → 15 с; `main.py` — raw-кэш читается до краула,
+      LLM-результат кэшируется только не-error статусы.
+      Старые плоские `cache/*.json` больше не читаются (свежий старт).
 - [ ] Динамический discovery: sitemap + internal links вместо 8 fixed pages;
       timeout 5 с → разумный; JS-fallback через Playwright.
       **Критерий:** на фиксированных 20–50 сайтах 100% обработано.

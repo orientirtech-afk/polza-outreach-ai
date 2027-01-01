@@ -15,6 +15,25 @@
   **21 passed, 1 warning, in 0.69s** (warning — DeprecationWarning
   `strip_cdata` в bs4/lxml, не ошибка).
 
+## 2027-01-01 — Phase 1: статусы + разделение кэша
+
+- Новый модуль `status.py`: `ok`, `no_website`, `site_unavailable`,
+  `no_contacts`, `refused`, `bad_json`, `llm_empty`, `error` +
+  `annotate`, `worst` (худший статус этапа), `is_error_status`.
+- `main.py`: каждая строка результата несёт `status`; итог — худший из
+  этапов (crawl → contacts → LLM); финальная сводка `by status`.
+- `llm.py`: результат несёт `_status`; отказ детектируется эвристикой
+  (`detect_refusal` по маркерам в начале ответа, не-JSON), битый JSON
+  после всех попыток → `bad_json`, пустой вход → `llm_empty`.
+- `scraper.py`: `crawl_site_with_status(domain) -> (text, status)`;
+  старый `crawl_site` — обёртка, API не изменился.
+- `cache.py`: неймспейсы `cache/raw/` (краул) и `cache/llm/`
+  (версионированный `llm_key`: домен|модель|prompt|schema|emails/noemails).
+  `config.py`: `PROMPT_VERSION`/`SCHEMA_VERSION` = `v1`, `TIMEOUT` 5 → 15.
+- `export_from_cache.py`: читает `cache/raw`, `cache/llm`, legacy плоский.
+- Тесты: `tests/test_status_cache.py` (+13) → **34 passed in 0.72s**;
+  импорты `main`, `collect_base`, `verify_mismatches`, `export_from_cache` — ok.
+
 ## 2027-01-01 — аудит исходного проекта
 
 - Раздельные модули: сбор базы, скрапинг, извлечение email/MX, LLM-анализ,

@@ -70,11 +70,37 @@ SYSTEM_PROMPT = """Ты работаешь как Senior SDR в B2B email-outrea
 # =========================
 
 
-def analyze_company(text: str) -> dict:
-    """Анализ сайта через LLM с ретраями."""
-    if not text:
-        return empty_result()
+# Маркеры отказа модели (эвристика, только для статуса refused).
+_REFUSAL_MARKERS = (
+    "i cannot", "i can't", "i can’t", "as an ai", "i'm sorry",
+    "i am sorry", "unable to", "not able to",
+)
 
+
+def detect_refusal(content: str) -> bool:
+    """Ответ не JSON и похоже на отказ модели, а не на битый JSON."""
+    if not content:
+        return False
+    head = content.strip().lower()[:200]
+    return any(m in head for m in _REFUSAL_MARKERS)
+
+
+def _with_status(result: dict, status: str) -> dict:
+    result["_status"] = status
+    return result
+
+
+def analyze_company(text: str) -> dict:
+    """Анализ сайта через LLM с ретраями.
+
+    Возвращаемый dict дополнительно несёт `_status` (status.OK /
+    REFUSED / BAD_JSON / LLM_EMPTY) — main.py превращает его в статус
+    строки. Ключ `_status` в CSV не попадает: main собирает поля явно.
+    """
+    if not text:
+        return _with_status(empty_result(), "llm_empty")
+
+    last_was_json_error = False
     for attempt in range(LLM_MAX_RETRIES):
         try:
             response = client.chat.completions.create(
@@ -87,16 +113,23 @@ def analyze_company(text: str) -> dict:
                 ],
             )
             content = response.choices[0].message.content
-            result = json.loads(content)
+            try:
+                result = json.loads(content)
+            except json.JSONDecodeError:
+                if detect_refusal(content or ""):
+                    return _with_status(empty_result(), "refused")
+                last_was_json_error = True
+                raise
 
             # Нормализуем null-ы и обязательные ключи.
-            return normalize_result(result)
+            return _with_status(normalize_result(result), "ok")
 
         except Exception as e:
             logger.warning(f"LLM attempt {attempt + 1}/{LLM_MAX_RETRIES}: {e}")
             time.sleep(LLM_RETRY_DELAY)
 
-    return empty_result()
+    status = "bad_json" if last_was_json_error else "llm_empty"
+    return _with_status(empty_result(), status)
 
 
 def normalize_result(raw: dict) -> dict:

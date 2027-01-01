@@ -127,8 +127,13 @@ def _load_cache(key: str):
     import hashlib
     from cache import CACHE_DIR
     h = hashlib.md5(key.encode("utf-8")).hexdigest()
-    path = Path(CACHE_DIR) / f"{h}.json"
-    if not path.exists():
+    # Phase 1: кэш разделён на cache/raw и cache/llm; плоский — legacy.
+    for path in (Path(CACHE_DIR) / "raw" / f"{h}.json",
+                 Path(CACHE_DIR) / "llm" / f"{h}.json",
+                 Path(CACHE_DIR) / f"{h}.json"):
+        if path.exists():
+            break
+    else:
         return None
     try:
         with open(path, "r", encoding="utf-8") as f:
