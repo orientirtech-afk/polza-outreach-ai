@@ -14,6 +14,7 @@
 Запуск (из корня проекта):
     python golden/verify_auto.py [--limit 20] [--model qwen4-35b-a3b-stq]
                                   [--judge mistral-5-nano]
+                                  [--skip-unavailable]
                                   [--in golden/corpus.jsonl] [--out golden/corpus.jsonl]
 """
 
@@ -97,11 +98,40 @@ def verify_record(record: dict, model: str, judge: str) -> dict:
     return rec
 
 
+def _has_raw_text(record: dict) -> bool:
+    """Есть ли уже сохранённый raw-текст сайта в кэше."""
+    t = cache.load(cache.raw_key(record.get("website", "")), namespace="raw")
+    if isinstance(t, dict):
+        t = t.get("text")
+    return bool(t)
+
+
+def select_indexes(rows: list[dict], force: bool = False,
+                   skip_unavailable: bool = False, limit: int = 0) -> list[int]:
+    """Индексы записей для верификации.
+
+    `skip_unavailable` — пропустить записи, которые уже провалились на
+    крауле (`auto_note` начинается с `crawl:`) и не имеют raw-кэша:
+    не тратим время на повторный обход мёртвых сайтов.
+    """
+    indexes = [i for i, r in enumerate(rows) if force or not r.get("verified")]
+    if skip_unavailable:
+        indexes = [i for i in indexes
+                   if not (str(rows[i].get("auto_note", "")).startswith("crawl:")
+                           and not _has_raw_text(rows[i]))]
+    if limit:
+        indexes = indexes[: limit]
+    return indexes
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Auto-verify golden corpus")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--force", action="store_true",
                         help="re-verify records that are already verified")
+    parser.add_argument("--skip-unavailable", action="store_true",
+                        help="skip records whose crawl already failed and "
+                             "which have no raw cache text (no re-crawl)")
     parser.add_argument("--model", default="qwen4-35b-a3b-stq")
     parser.add_argument("--judge", default="mistral-5-nano")
     parser.add_argument("--in", dest="inp", default=str(Path(__file__).parent / "corpus.jsonl"))
@@ -109,9 +139,9 @@ def main() -> int:
     args = parser.parse_args()
 
     rows = load_corpus(Path(args.inp))
-    indexes = [i for i, r in enumerate(rows) if args.force or not r.get("verified")]
-    if args.limit:
-        indexes = indexes[: args.limit]
+    indexes = select_indexes(rows, force=args.force,
+                             skip_unavailable=args.skip_unavailable,
+                             limit=args.limit)
     print(f"Verifying {len(indexes)} records with {args.model} + judge {args.judge}...")
     out_path = Path(args.out)
     for n, i in enumerate(indexes, 1):

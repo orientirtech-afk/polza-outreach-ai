@@ -7,6 +7,28 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent / "golden"))
 
 from build_golden import build_records
+from verify_auto import select_indexes
+
+
+def test_select_indexes_skips_only_uncached_crawl_failures(monkeypatch):
+    import verify_auto
+
+    rows = [
+        {"website": "a.ru", "verified": False},                    # нет auto_note
+        {"website": "b.ru", "verified": False,
+         "auto_note": "crawl: site_unavailable"},                  # мёртвый, без кэша
+        {"website": "c.ru", "verified": False,
+         "auto_note": "crawl: site_unavailable"},                  # восстановлен, кэш есть
+        {"website": "d.ru", "verified": True},                     # уже верифицирован
+        {"website": "e.ru", "verified": False,
+         "auto_note": "judge: unsupported facts"},                 # судья, не краул
+    ]
+    monkeypatch.setattr(verify_auto, "_has_raw_text",
+                        lambda r: r["website"] == "c.ru")
+    assert select_indexes(rows) == [0, 1, 2, 4]
+    assert select_indexes(rows, skip_unavailable=True) == [0, 2, 4]
+    assert select_indexes(rows, force=True) == [0, 1, 2, 3, 4]
+    assert select_indexes(rows, limit=1) == [0]
 
 
 def test_build_records_merges_task2_draft():
