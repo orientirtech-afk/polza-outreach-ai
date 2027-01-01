@@ -121,3 +121,60 @@ def test_crawl_per_page_budget(monkeypatch):
     contacts_block = text.split("SOURCE: https://example.com/contacts")[1]
     contacts_block = contacts_block.split("SOURCE:")[0]
     assert len(contacts_block) <= config.PAGE_TEXT_BUDGET + 100
+
+
+def test_prioritize_contact_before_company_subpages():
+    """Регрессия 01.01: /company/contacts/ выше /company/careers/.
+
+    Обе страницы содержат «company», но контакт-страница должна идти
+    раньше — иначе она не доходит до обхода при огранинном бюджете
+    (кейс moysklad: careers-страницы съели бюджет до /company/contacts/).
+    """
+    urls = [
+        "https://x.ru/company/careers/",
+        "https://x.ru/company/contacts/",
+        "https://x.ru/blog/",
+    ]
+    result = scraper._prioritize(urls)
+    assert result.index("https://x.ru/company/contacts/") < \
+        result.index("https://x.ru/company/careers/")
+    assert result.index("https://x.ru/company/contacts/") < \
+        result.index("https://x.ru/blog/")
+
+
+def test_crawl_collects_emails_beyond_page_budget(monkeypatch):
+    """Регрессия 01.01: email за пределами бюджета страницы всё равно
+    должен дойти до текста через блок контактов.
+
+    Кейс fbk: email на позиции 2328 в cleaned-тексте /contacts при бюджете
+    страницы 2000 — блок страницы его обрезать, но сбор email до обрезки
+    и блок контактов в конце текста спасают.
+    """
+    import config
+
+    pages = {"https://example.com": HOMEPAGE}
+    monkeypatch.setattr(scraper, "fetch_html", _fake_fetch_html(pages))
+
+    # Страница с email за пределами PAGE_TEXT_BUDGET.
+    filler = "y" * (config.PAGE_TEXT_BUDGET + 500)
+    deep_email_page = filler + " Пишите нам: sale@corp.ru"
+
+    def fake_fetch_page(url):
+        if url == "https://example.com":
+            return "Факты о компании. " * 50
+        return deep_email_page
+
+    monkeypatch.setattr(scraper, "fetch_page", fake_fetch_page)
+    text, st = scraper.crawl_site_with_status("example.com")
+
+    assert st == "ok"
+    # Блок страницы contacts усечён до PAGE_TEXT_BUDGET, а email на позиции
+    # ~2500 — в SOURCE-блок он НЕ попал. Но он дошёл через блок контактов.
+    contacts_source = text.split("SOURCE: https://example.com/contacts")[1]
+    contacts_source = contacts_source.split("SOURCE:")[0]
+    assert "sale@corp.ru" not in contacts_source  # обрезан бюджетом страницы
+    # Email дошёл до финального текста через блок контактов.
+    assert "sale@corp.ru" in text
+    assert "Контакты, найденные на страницах сайта" in text
+    assert text.split("Контакты, найденные на страницах сайта")[-1].endswith(
+        "sale@corp.ru")

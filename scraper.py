@@ -26,6 +26,7 @@ from config import (
     TIMEOUT, MAX_TEXT_LENGTH, USER_AGENT, PAGES_TO_CHECK, MAX_DISCOVERED_PAGES,
     JS_FALLBACK, HOME_TEXT_BUDGET, PAGE_TEXT_BUDGET,
 )
+from extractor import extract_emails
 
 logger = logging.getLogger(__name__)
 
@@ -83,8 +84,9 @@ def clean_html(html: str) -> str:
     `footer` НЕ вырезаем: контакты компании (email, телефон) часто живут
     именно в подвале (диагностика 01.01: sollers-auto, pixonic, pecom —
     email был в raw-HTML, но вырезанный footer его прятал от экстрактора).
-    Email-ы из `mailto:`-ссылок дописываются в конец текста: адрес может
-    быть только в href, а текст ссылки — «Напишите нам».
+    Все email-ы страницы (видимый текст + `mailto:`-ссылки) дописываются в
+    конец текста с резервом места: адрес может быть только в href, а текст
+    ссылки — «Напишите нам»; резерв не даёт обрезам унести глубокие контакты.
     """
     soup = BeautifulSoup(html, "lxml")
 
@@ -108,10 +110,24 @@ def clean_html(html: str) -> str:
     text = " ".join(soup.stripped_strings)
     text = re.sub(r"\s+", " ", text)
 
-    missing = [e for e in mailtos if e.lower() not in text.lower()]
-    if missing:
-        text = (text + " " if text else "") + "Email: " + ", ".join(missing)
-    return text.strip()[:MAX_TEXT_LENGTH]
+    # Все email-ы страницы: видимый текст (включая обфусцированные) + mailto-
+    # ссылки. Резервируем место в конце под контакты: финальный обрез
+    # [:MAX_TEXT_LENGTH] не должен уносить контакты, лежащие глубоко в тексте
+    # (диагностика 01.01: carrotquest — видимый текст 28667 символов, email
+    # за пределами обрезки; раньше дописанный в конец контакт срезался же
+    # обрезом и терялся).
+    all_emails = extract_emails(text)
+    for m in mailtos:
+        if m.lower() not in [e.lower() for e in all_emails]:
+            all_emails.append(m)
+
+    if all_emails:
+        appendix = "Email: " + ", ".join(all_emails)
+        room = max(0, MAX_TEXT_LENGTH - len(appendix) - 1)
+        text = text[:room] + " " + appendix
+    else:
+        text = text[:MAX_TEXT_LENGTH]
+    return text.strip()
 
 
 # =========================
@@ -141,8 +157,15 @@ def fetch_page(url: str) -> str | None:
 
 _ASSET_SUFFIXES = (".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp", ".pdf",
                    ".css", ".js", ".ico", ".xml", ".rss")
-_PRIORITY_KEYWORDS = ("contact", "about", "team", "kontakt", "o-nas",
-                      "o-kompanii", "company", "who", "mission")
+# Ранжирование discovery-страниц (диагностика 01.01). Точные контакт-
+# страницы — наивысший приоритет: именно там email. Раньше «company» лежал
+# в одном приоритете с «contact», и у moysklad страницы /company/careers/
+# стояли раньше /company/contacts/ — контакт-страница не доходила до обхода
+# (бюджет текста хватал только на ~3 подстраницы). Теперь: контакт > о-компании
+# > всё остальное.
+_CONTACT_KEYWORDS = ("contact", "kontakty", "kontakt", "contato")
+_ABOUT_KEYWORDS = ("about", "o-nas", "o-kompanii", "team", "mission",
+                   "company", "who")
 
 
 def fetch_html(url: str) -> str | None:
@@ -202,12 +225,20 @@ def _urls_from_homepage(html: str, base_url: str) -> list[str]:
 
 
 def _prioritize(urls: list[str]) -> list[str]:
-    """Сначала страницы с контактными/о-компании ключевыми словами."""
+    """Страницы сайта по приоритету для обхода: контакт > о-компании > прочее.
+
+    Контакт-страницы (там email) — ранг 0, «о компании»/команда — ранг 1,
+    всё остальное — ранг 2. Внутри ранга порядок сохраняется (stable).
+    """
     def rank(url: str) -> int:
         low = url.lower()
-        return 0 if any(k in low for k in _PRIORITY_KEYWORDS) else 1
+        if any(k in low for k in _CONTACT_KEYWORDS):
+            return 0
+        if any(k in low for k in _ABOUT_KEYWORDS):
+            return 1
+        return 2
 
-    return sorted(urls, key=rank)  # stable: порядок внутри группы сохранён
+    return sorted(urls, key=rank)
 
 
 def discover_urls(domain: str) -> list[str]:
@@ -264,6 +295,8 @@ def crawl_site_with_status(domain: str) -> tuple[str, str]:
     base_url = normalize_url(domain)
     tried: set[str] = set()
     collected = []
+    site_emails: list[str] = []       # email со всех страниц (в порядке обхода)
+    site_email_set: set[str] = set()  # дедупликация без учёта регистра
 
     def try_fetch(url: str) -> bool:
         """Загрузить страницу; False — когда общий бюджет текста исчерпан."""
@@ -273,6 +306,14 @@ def crawl_site_with_status(domain: str) -> tuple[str, str]:
         tried.add(key)
         text = fetch_page(url)
         if text:
+            # Email-ы собираем из ПОЛНОГО текста страницы (до обрезки бюджетом):
+            # контакты не должны теряться, если блок страницы усекается
+            # (диагностика 01.01: fbk — email на позиции 2328 при бюджете
+            # 2000; pecom/i-media — email дописан в конец главной за 6000).
+            for email in extract_emails(text):
+                if email.lower() not in site_email_set:
+                    site_email_set.add(email.lower())
+                    site_emails.append(email)
             # Бюджет на страницу: первая (обычно главная) получает большой
             # отрезок под факты о компании, остальные — малый под контакты
             # и email. Иначе главная съедала все MAX_TEXT_LENGTH символов и
@@ -299,7 +340,21 @@ def crawl_site_with_status(domain: str) -> tuple[str, str]:
 
     if not collected:
         return "", SITE_UNAVAILABLE
-    return "\n\n".join(collected)[:MAX_TEXT_LENGTH], OK
+
+    # Блок контактов в конце: email-ы, найденные на страницах сайта.
+    # Страховка от обрезки бюджетом — даже если страница усечена, email-ы
+    # доходят до текста и до экстрактора/верификатора (extract_contacts
+    # выберет лучший на домене компании). Резервируем место, чтобы блок
+    # контактов не срезался финальным обрезом.
+    full = "\n\n".join(collected)
+    contacts_line = ""
+    if site_emails:
+        contacts_line = ("\n\nКонтакты, найденные на страницах сайта "
+                         f"({get_domain(domain)}): " + ", ".join(site_emails))
+        room = MAX_TEXT_LENGTH - len(contacts_line)
+        if len(full) > room:
+            full = full[:room]
+    return (full + contacts_line)[:MAX_TEXT_LENGTH], OK
 
 
 def crawl_site(domain: str) -> str:

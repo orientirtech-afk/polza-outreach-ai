@@ -54,7 +54,13 @@ JUNK_LOCAL = {"your", "you", "email", "example", "name", "nobody"}
 
 
 def extract_emails(text: str) -> list[str]:
-    """Все уникальные валидные по формату email-ы (включая обфусцированные)."""
+    """Все уникальные валидные по формату email-ы (включая обфусцированные).
+
+    Порядок детерминирован: сначала plain-совпадения, затем обфусцированные,
+    каждый в порядке появления в тексте. Дедуп через set не годился —
+    итерация по множеству не детерминирована (рандомизация хэшей строк),
+    а порядок важен для стабильного выхода и блока контактов краулера.
+    """
     if not text:
         return []
 
@@ -63,7 +69,11 @@ def extract_emails(text: str) -> list[str]:
         f"{m.group(1)}@{m.group(2)}.{m.group(3)}"
         for m in OBFUSCATED_EMAIL_PATTERN.finditer(text)
     ]
-    unique = list({e.lower() for e in raw} | {e.lower() for e in obfuscated})
+    # Дедупликация с сохранением порядка вставки (dict упорядочен).
+    seen: dict[str, None] = {}
+    for email in raw + obfuscated:
+        seen.setdefault(email.lower())
+    unique = list(seen.keys())
 
     valid = []
     for email in unique:
