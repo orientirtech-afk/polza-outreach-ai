@@ -4,6 +4,26 @@
 > (если применимо) измерением. Гипотезы и решения — в `../WORKPLAN.md`
 > (§1a) и `TODO.md`. Новое — сверху, датой. Не удалять, только дополнять.
 
+## 2027-01-01 — Второй проход JS-fallback: +6 редирект-сайтов, итого 10/22
+
+- После исправлений (главная первой + `JS_FOLLOW_REDIRECTS`) повторный обход
+  вернул **6 сайтов**, которые в первом проходе отклонялись как «редирект на
+  чужой домен»: `yclients.com` (5962 симв., 4.8 с), `argustelecom.ru`
+  (6034, 3.3 с), `business.vk.com` (3468, 6.5 с), `boxberry.ru` (3631, 3.7 с),
+  `yakov.partners` (5541, 5.7 с), `tinkoff.ru` (8132, 32.9 с).
+- **Итого восстановлено 10 из 22** (4 в первом проходе + 6 здесь). Тексты в
+  `cache/raw/`.
+- Осталось **12 `site_unavailable`** по причинам: DNS не резолвится
+  (`pledin.ru`, `tmhcompany.com`, `lpseverny.ru`), connection/read timeout
+  (`salesap.ru`, `iskra.ru`, `b1.team` ~352 с, `ratek.su` 363 с), connection
+  refused (`bdo.ru`), 401 anti-bot (`dellin.ru`), SSL hostname mismatch
+  (`ladomir.ru`), SSL handshake (`delobank.ru`), рендер без текста
+  (`sovcombank.ru`).
+- Замечание: таймаутные сайты по-прежнему тратят ~350 с — это статический
+  краулер (robots+sitemap+главная+8 fixed pages, каждая по 15 с), а не
+  JS-fallback. В верификации они пропускаются `--skip-unavailable`,
+  повторный обход не тратится.
+
 ## 2027-01-01 — Служебные пути привязаны к корню проекта (не к CWD)
 
 - Найдено при диагностике кэша: `CACHE_DIR`/`OUTPUT_DIR`/`LOG_FILE` были
