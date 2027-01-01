@@ -46,6 +46,19 @@
 - Тесты `tests/test_discovery.py` (+5, с фейковым `fetch_html`, без сети):
   **39 passed in 0.67s**.
 
+## 2027-01-01 — Phase 1: Pydantic-схема ответа LLM
+
+- `schemas.CompanyAnalysis` — единственная форма ответа анализа
+  (summary/industry/products/markets/ЛПР/personalization/confidence
+  0.0–1.0). `SCHEMA_VERSION=v1` в `config.py` — версия формы.
+- `llm.normalize_result`: приведение типов (`_coerce_*`, confidence
+  клампится в [0, 1]) → `CompanyAnalysis.model_validate`;
+  невалидный ответ → `empty_result()` (= `CompanyAnalysis().model_dump()`).
+- `text[:9000]` в `analyze_company` убран: в LLM уходит весь краул
+  (scraper ограничивает `MAX_TEXT_LENGTH=12000`).
+- `requirements.txt`: `pydantic>=2.0`. Тесты `tests/test_schemas.py` (+6):
+  **45 passed in 0.68s**.
+
 ## 2027-01-01 — аудит исходного проекта
 
 - Раздельные модули: сбор базы, скрапинг, извлечение email/MX, LLM-анализ,

@@ -19,6 +19,7 @@ import logging
 from openai import OpenAI
 
 from config import API_KEY, BASE_URL, MODEL, LLM_MAX_RETRIES, LLM_RETRY_DELAY
+from schemas import CompanyAnalysis
 
 logger = logging.getLogger(__name__)
 
@@ -109,7 +110,9 @@ def analyze_company(text: str) -> dict:
                 response_format={"type": "json_object"},
                 messages=[
                     {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": text[:9000]},
+                    # Весь краул целиком: scraper уже ограничивает
+                    # MAX_TEXT_LENGTH; второй раз резать (text[:9000]) незачем.
+                    {"role": "user", "content": text},
                 ],
             )
             content = response.choices[0].message.content
@@ -132,46 +135,48 @@ def analyze_company(text: str) -> dict:
     return _with_status(empty_result(), status)
 
 
-def normalize_result(raw: dict) -> dict:
-    """Гарантируем, что все ключи присутствуют и корректного типа."""
-    base = empty_result()
-    if not isinstance(raw, dict):
-        return base
+def _coerce_str(value) -> str | None:
+    return value.strip() if isinstance(value, str) and value.strip() else None
 
-    base["company_summary"] = (raw.get("company_summary") or "").strip() or None
-    base["industry"] = (raw.get("industry") or "").strip() or None
 
-    products = raw.get("products") or []
-    base["products"] = products if isinstance(products, list) else []
+def _coerce_str_list(value) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return [str(v).strip() for v in value if str(v).strip()]
 
-    markets = raw.get("markets") or []
-    base["markets"] = markets if isinstance(markets, list) else []
 
-    dm_name = raw.get("decision_maker_name")
-    base["decision_maker_name"] = dm_name.strip() if isinstance(dm_name, str) and dm_name.strip() else None
-
-    dm_pos = raw.get("decision_maker_position")
-    base["decision_maker_position"] = dm_pos.strip() if isinstance(dm_pos, str) and dm_pos.strip() else None
-
-    pers = raw.get("personalization")
-    base["personalization"] = pers.strip() if isinstance(pers, str) and pers.strip() else None
-
+def _coerce_confidence(value) -> float:
     try:
-        base["confidence"] = float(raw.get("confidence", 0))
+        return max(0.0, min(1.0, float(value)))
     except (TypeError, ValueError):
-        base["confidence"] = 0.0
+        return 0.0
 
-    return base
+
+def normalize_result(raw: dict) -> dict:
+    """Привести ответ LLM к форме `schemas.CompanyAnalysis`.
+
+    Лёгкое приведение типов -> Pydantic-валидация. Невалидный ответ
+    (не dict, confidence не числом и т.п.) -> `empty_result()`.
+    """
+    if not isinstance(raw, dict):
+        return empty_result()
+
+    candidate = {
+        "company_summary": _coerce_str(raw.get("company_summary")),
+        "industry": _coerce_str(raw.get("industry")),
+        "products": _coerce_str_list(raw.get("products")),
+        "markets": _coerce_str_list(raw.get("markets")),
+        "decision_maker_name": _coerce_str(raw.get("decision_maker_name")),
+        "decision_maker_position": _coerce_str(raw.get("decision_maker_position")),
+        "personalization": _coerce_str(raw.get("personalization")),
+        "confidence": _coerce_confidence(raw.get("confidence", 0)),
+    }
+    try:
+        return CompanyAnalysis.model_validate(candidate).model_dump()
+    except Exception as e:
+        logger.warning(f"Schema validation failed: {e}")
+        return empty_result()
 
 
 def empty_result() -> dict:
-    return {
-        "company_summary": None,
-        "industry": None,
-        "products": [],
-        "markets": [],
-        "decision_maker_name": None,
-        "decision_maker_position": None,
-        "personalization": None,
-        "confidence": 0.0,
-    }
+    return CompanyAnalysis().model_dump()
