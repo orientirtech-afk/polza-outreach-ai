@@ -88,6 +88,20 @@
   (XML не должен попадать в текст анализа).
 - Тесты `tests/test_judge.py` (+3): **51 passed in 0.72s**.
 
+## 2027-01-01 — полный автоматический прогон корпуса (50 записей)
+
+- Модели: extractor `mistral-5-nano`, judge `mistral-5-nano`; `.env`
+  `LLM_MODEL=mistral-5-nano` (не коммитится).
+- Итог: **24/50 verified**. Из 26 неверифицированных:
+  **22 `site_unavailable`**, **4 judge unsupported** (в т.ч. amocrm/retailcrm
+  по галлюцинациям markets/personalization).
+- Среднее ~112 с на проверку; корпус сохраняется после каждой записи;
+  повторный запуск пропускает `verified` (--force — пересчёт всех).
+- Главный вывод: ограничение корпуса сейчас не качество LLM, а доступность
+  сайтов. Discovery не решил 22 `site_unavailable` — нужен JS-fallback /
+  anti-bot sling (Playwright) и separate crawl statuses.
+- `verify_auto.py`: `--force`, пропуск verified, incremental write.
+
 ## 2027-01-01 — аудит исходного проекта
 
 - Раздельные модули: сбор базы, скрапинг, извлечение email/MX, LLM-анализ,
