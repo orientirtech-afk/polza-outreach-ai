@@ -4,6 +4,31 @@
 > (если применимо) измерением. Гипотезы и решения — в `../WORKPLAN.md`
 > (§1a) и `TODO.md`. Новое — сверху, датой. Не удалять, только дополнять.
 
+## 2027-01-01 — Обход 22 `site_unavailable`: 4 восстановлены + исправления JS-fallback
+
+- Обход всех 22 записей с `site_unavailable` (скрипт
+  `recrawl_unavailable.py`, JS-fallback): **4/22 восстановлены**:
+  `ashmanov.com` (12000 симв.), `cdek.ru` (3663), `tochka.com` (10855),
+  `modulbank.ru` (12000). Тексты в `cache/raw/`.
+- Диагноз двух системных проблем по логам обхода:
+  1. Таймаутные сайты (`salesap.ru`, `iskra.ru`, `b1.team` ~352 с,
+     `ratek.su` 362 с) — JS-fallback рендерил все 10 страниц, хотя главная
+     уже падала по timeout.
+  2. Легитимные редиректы на другой домен отклонялись строгим фильтром:
+     `yclients.com → yclients.ru`, `argustelecom.ru → argusit.ru`,
+     `business.vk.com → vk.company`, `boxberry.ru → dostavka.yandex.ru`,
+     `tinkoff.ru → tbank.ru`, `yakov.partners → yakovpartners.ru` (6 шт.).
+- Исправления: `crawl_site_js` рендерит только главную; при её провале
+  подстраницы не пробуем (максимум 3 страницы при успехе). Новый конфиг
+  `JS_FOLLOW_REDIRECTS` (по умолчанию true) — редирект на другой домен
+  принимается. `+3 теста, 61 passed in 0.87s`.
+- Оставшиеся 18 `site_unavailable` по причинам: DNS не резолвится
+  (`pledin.ru`, `tmhcompany.com`, `lpseverny.ru`), connection timeout
+  (`salesap.ru`, `iskra.ru`, `b1.team`, `ratek.su`), connection refused
+  (`bdo.ru`), 401 anti-bot (`dellin.ru`), SSL hostname mismatch
+  (`ladomir.ru`), SSL handshake (`delobank.ru`), рендер без текста
+  (`sovcombank.ru`).
+
 ## 2027-01-01 — Phase 1: JS-fallback через Playwright
 
 - `js_fetch.py`: rendered DOM → видимый текст (`document.body.innerText`),
@@ -20,8 +45,8 @@
 - Тесты `tests/test_js_fetch.py` (+7); старые scraper-тесты сделаны
   offline (`JS_FALLBACK=False`), чтобы не ходить в сеть.
   **58 passed in 0.76s**.
-- Запущен обход всех 22 `site_unavailable` записей корпуса; результат
-  будет добавлен после завершения.
+- Запущен обход всех 22 `site_unavailable` записей корпуса; результат —
+  в секции выше («Обход 22 site_unavailable»).
 
 ## 2027-01-01 — `.venv` пересоздан (Phase 1, шаг 1)
 

@@ -50,6 +50,44 @@ def test_crawl_site_js_all_failed(monkeypatch):
     assert text == "" and st == "site_unavailable"
 
 
+def test_crawl_site_js_home_failure_skips_subpages(monkeypatch):
+    calls = []
+
+    def fake_render(url):
+        calls.append(url)
+        return None
+
+    monkeypatch.setattr(js_fetch, "render_page", fake_render)
+    text, st = js_fetch.crawl_site_js("example.com")
+    assert text == "" and st == "site_unavailable"
+    assert calls == ["https://example.com"]  # Не тратаим по 30 с на подстраницы.
+
+
+def test_crawl_site_js_limits_to_three_pages(monkeypatch):
+    calls = []
+
+    def fake_render(url):
+        calls.append(url)
+        return f"text {url}"
+
+    monkeypatch.setattr(js_fetch, "render_page", fake_render)
+    text, st = js_fetch.crawl_site_js("example.com",
+                                      urls=["https://example.com/a",
+                                            "https://example.com/b",
+                                            "https://example.com/c"])
+    assert st == "ok"
+    assert len(calls) == 3
+    assert calls[0] == "https://example.com"
+
+
+def test_accept_redirect_policy(monkeypatch):
+    monkeypatch.setattr(js_fetch, "JS_FOLLOW_REDIRECTS", True)
+    assert js_fetch._accept_redirect("https://a.ru", "https://b.ru") is True
+    monkeypatch.setattr(js_fetch, "JS_FOLLOW_REDIRECTS", False)
+    assert js_fetch._accept_redirect("https://a.ru", "https://b.ru") is False
+    assert js_fetch._accept_redirect("https://a.ru", "https://www.a.ru/x") is True
+
+
 def test_scraper_uses_js_fallback_only_on_static_failure(monkeypatch):
     monkeypatch.setattr(scraper, "fetch_html", lambda url: None)
     monkeypatch.setattr(scraper, "fetch_page", lambda url: None)

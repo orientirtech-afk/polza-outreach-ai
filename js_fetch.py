@@ -12,10 +12,24 @@ JS-fallback краулер (Phase 1).
 import re
 import logging
 
-from config import USER_AGENT, JS_TIMEOUT, JS_MAX_PAGES, MAX_TEXT_LENGTH, PAGES_TO_CHECK
+from config import (
+    USER_AGENT, JS_TIMEOUT, JS_MAX_PAGES, MAX_TEXT_LENGTH, PAGES_TO_CHECK,
+    JS_FOLLOW_REDIRECTS,
+)
 from scraper import normalize_url, get_domain
 
 logger = logging.getLogger(__name__)
+
+
+def _accept_redirect(url: str, final_url: str) -> bool:
+    """Тот же домен — ок; другой домен — только если разрешены редиректы."""
+    if get_domain(final_url) == get_domain(url):
+        return True
+    if not JS_FOLLOW_REDIRECTS:
+        logger.warning(f"JS redirect to different domain (rejected): {url} -> {final_url}")
+        return False
+    logger.info(f"JS redirect accepted: {url} -> {final_url}")
+    return True
 
 
 def render_page(url: str, timeout: int | None = None) -> str | None:
@@ -50,8 +64,7 @@ def render_page(url: str, timeout: int | None = None) -> str | None:
         logger.warning(f"JS render failed {url}: {e}")
         return None
 
-    if get_domain(final_url) != get_domain(url):
-        logger.warning(f"JS redirect to different domain: {url} -> {final_url}")
+    if not _accept_redirect(url, final_url):
         return None
 
     text = re.sub(r"\s+", " ", (text or "").strip())
@@ -87,19 +100,22 @@ def crawl_site_js(domain: str, urls: list[str] | None = None) -> tuple[str, str]
     """
     JS-fallback обход: (текст, статус).
 
-    `ok` — хотя бы одна страница отрендерилась и дала текст,
-    `site_unavailable` — ни одна.
+    Сначала только главная: если она не отрендерилась (timeout/SSL/anti-bot),
+    подстраницы почти наверняка дадут то же — не тратим по 30 с на каждую.
+    Если главная удалась, пробуем ещё до 2 страниц (итого максимум 3).
     """
     from status import OK, SITE_UNAVAILABLE
 
-    collected = []
-    for url in _candidate_urls(domain, urls):
+    candidates = _candidate_urls(domain, urls)
+    home = candidates[0]
+    home_text = render_page(home)
+    if not home_text:
+        return "", SITE_UNAVAILABLE
+
+    collected = [f"SOURCE: {home}\nCONTENT: {home_text}"]
+    for url in candidates[1:3]:
         text = render_page(url)
         if text:
             collected.append(f"SOURCE: {url}\nCONTENT: {text}")
-        if len(collected) >= 3:
-            break  # Three rendered pages are enough for analysis; keep it cheap.
 
-    if not collected:
-        return "", SITE_UNAVAILABLE
     return "\n\n".join(collected)[:MAX_TEXT_LENGTH], OK

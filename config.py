@@ -58,6 +58,9 @@ MAX_DISCOVERED_PAGES = 12
 JS_FALLBACK = os.getenv("JS_FALLBACK", "true").lower() in ("1", "true", "yes")
 JS_TIMEOUT = int(os.getenv("JS_TIMEOUT", "30"))
 JS_MAX_PAGES = int(os.getenv("JS_MAX_PAGES", "10"))
+# Легитимный редирект официального сайта на другой домен (tinkoff.ru ->
+# tbank.ru, yclients.com -> yclients.ru) считаем успехом, а не ошибкой.
+JS_FOLLOW_REDIRECTS = os.getenv("JS_FOLLOW_REDIRECTS", "true").lower() in ("1", "true", "yes")
 
 # Страницы сайта, которые пробуем загрузить.
 # Заказ важен: первые — самые информативные для анализа ЛПР.
