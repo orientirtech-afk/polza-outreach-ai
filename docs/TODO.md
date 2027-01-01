@@ -100,8 +100,16 @@
       контакты, детерминированный дедуп email. Sanity: восстановлены
       pecom/fbk/moysklad/i-media/carrotquest; kamaz — публичного email
       статически нет (37 страниц проверено). +2 теста (74 passed).
-      **В работе:** ре-экстракция 13 записей (7 email-gap + 6 judge) —
-      qwen4-35b-a3b-stq + mistral-5-nano, инвалидация raw-кэша.
+      **Сделано 01.01:** ре-экстракция 13 записей (7 email-gap + 6 judge) —
+      qwen4-35b-a3b-stq + mistral-5-nano, инвалидация raw-кэша, guard
+      чужого домена. **5 восстановлены** (mindbox, sollers-auto, pixonic,
+      pecom, i-media) → **16/50 verified**; 8 остались unverified — судья
+      честно поймал переинтерпретации экстрактора (retailcrm, moysklad,
+      carrotquest, kit-spb, custis, fbk, bitrix24, kamaz). Email найден у
+      всех 7 email-gap, кроме kamaz (публичной почты статически нет).
+      См. `DONE.md`. **Следующее (после решения владельца):** Phase 2 —
+      роутер моделей и бенчмарк по ролям; оставшиеся 8 отклонений —
+      материал для выбора extractor-модели.
 
 ## Phase 2 — локальная модельная система
 
