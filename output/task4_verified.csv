@@ -1,0 +1,16 @@
+﻿company,original_email,original_website,domain_mismatch,email_corrected,corrected_email,mx_valid,industry,decision_maker_name,decision_maker_position,personalization,note
+Mingwen Intelligent,sales01@mgwmachine.com,mgwmachine.com,False,False,,False,,,,,ok
+HNC,sales@hnc.su,hnc.su,False,False,,True,,,,,ok
+Tengzhong Machinery,sales01@nttzmt.com,uncomtech.ru,True,False,,False,,,,,email domain (nttzmt.com) != website domain (uncomtech.ru); correction not found on site
+Tesid Equipment,sales@unimach.ru,unimach.ru,False,False,,True,,,,,ok
+ТД Ункомтех,sales@thebestcnc.com,saintymachine.com,True,False,,False,,,,,email domain (thebestcnc.com) != website domain (saintymachine.com); correction not found on site
+JAT Cemented Carbide,sales@jillionsupply.com,jillionsupply.com,False,False,,False,,,,,ok
+Rogen Technologies,sales@jatcarbide.com,jat-carbide.com,True,False,,False,,,,,email domain (jatcarbide.com) != website domain (jat-carbide.com); site unavailable
+Искролайн,sales@iskroline.ru,iskroline.ru,False,False,,True,,,,,ok
+Jimmy CNC Tool,sales@jimmytool.com,jimmytool.com,False,False,,True,,,,,ok
+Ezhong Heavy Machinery,sales@ezhonggroup.com,ezhonggroup.com,False,False,,True,,,,,ok
+Shixinghong Precision,swyct@126.com,saintymachine.com,True,False,,False,,,,,email domain (126.com) != website domain (saintymachine.com); correction not found on site
+Internor Machinery,sales@internor.com.cn,internor-mach.com,True,False,,False,,,,,email domain (internor.com.cn) != website domain (internor-mach.com); site unavailable
+РИЦ Техносфера,sales@technosphera.ru,technosphera.ru,False,False,,True,,,,,ok
+Howfit Science,sales@howfit-press.com,howfit-press.com,False,False,,False,,,,,site unavailable
+Fengyi Yinhu,sales@fengyitool.com,fengyitool.com,False,False,,False,,,,,site unavailable

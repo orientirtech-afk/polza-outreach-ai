@@ -1,0 +1,108 @@
+"""
+Конфигурация проекта Polza Outreach AI.
+
+Все настройки в одном месте — LLM, скрапер, экстрактор, файлы.
+"""
+
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# =========================
+# LLM
+# =========================
+
+# API-ключ Z.AI берётся из .env (НЕ коммитить).
+API_KEY = os.getenv("ZAI_API_KEY")
+
+# Эндпоинт Z.AI (OpenAI-совместимый).
+BASE_URL = "https://api.z.ai/api/paas/v4/"
+
+# Используемая модель.
+# glm-4.7-flash — бесплатная, поддерживает thinking, стабильна в JSON-режиме.
+MODEL = "glm-4.7-flash"
+
+# Сколько раз ретраить при ошибке LLM.
+LLM_MAX_RETRIES = 5    # было 3
+
+# Таймаут между ретраями (секунды).
+LLM_RETRY_DELAY = 10    # было 3
+
+# =========================
+# SCRAPER
+# =========================
+
+TIMEOUT = 5
+
+# Максимум символов с одной страницы (для контроля токенов в LLM).
+MAX_TEXT_LENGTH = 12000
+
+# Параллельных воркеров в основном пайплайне.
+# 1 — чтобы не упираться в rate limit Z.AI (glm-4.7-flash очень чувствителен
+# к RPS). Если используете платный API с высоким лимитом — поднимите до 5.
+MAX_WORKERS = 1
+
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/120.0 Safari/537.36"
+)
+
+# Страницы сайта, которые пробуем загрузить.
+# Заказ важен: первые — самые информативные для анализа ЛПР.
+PAGES_TO_CHECK = [
+    "",
+    "/about",
+    "/o-kompanii",
+    "/o-nas",
+    "/contacts",
+    "/kontakty",
+    "/contact",
+    "/team",
+]
+
+# =========================
+# OUTREACH / ПИСЬМА
+# =========================
+
+# Жёсткий лимит слов в теле письма.
+EMAIL_MAX_WORDS = 120
+
+# Запас на ретраи (если длина чуть выше — переписываем).
+EMAIL_MAX_WORDS_HARD = 130
+
+# =========================
+# ФАЙЛЫ
+# =========================
+
+# Входные данные.
+INPUT_FILE_TASK1 = "task1_companies.csv"          # 50 собранных компаний
+INPUT_FILE_TASK4 = "task4_input.csv"              # 15 компаний от Polza
+
+# Выходные данные.
+OUTPUT_DIR = "output"
+OUTPUT_FILE_TASK1 = "output/task1_personalized.csv"
+OUTPUT_FILE_TASK4 = "output/task4_verified.csv"
+
+# Служебные.
+CACHE_DIR = "cache"
+LOG_FILE = "logs/run.log"
+
+# =========================
+# ПРИОРИТЕТ EMAIL-АДРЕСОВ
+# =========================
+
+# Порядок поиска: чем выше — тем релевантнее для холодного B2B-письма.
+EMAIL_PRIORITY = [
+    # персональные (ЛПР)
+    "ceo", "director", "founder", "owner", "managing",
+    # продажи
+    "sales", "sale", "bd", "business", "kommercheskiy", "komdir",
+    # маркетинг/партнёрство
+    "marketing", "pr", "partners",
+    # общие
+    "office", "contact", "info",
+    # последнее
+    "support", "mail",
+]

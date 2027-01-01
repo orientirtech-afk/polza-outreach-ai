@@ -1,0 +1,74 @@
+# TODO — что нужно сделать
+
+> Правило: задача закрывается только когда выполнен критерий приёмки
+> и факт записан в `DONE.md`. Порядок фаз не менять без решения владельца
+> (записать в `../WORKPLAN.md` §1a). Сначала надёжность, потом роутер.
+
+## Phase 1 — надёжность (сначала это)
+
+- [ ] Пересоздать `.venv` (Python 3.12 пропал); 21 тест должен проходить
+      из `.venv`, а не только через uv.
+      **Критерий:** `pytest` в чистом `.venv` — 21 passed.
+- [ ] Статусы и таксономия ошибок: разделить `server_down`,
+      `site_unavailable`, `no_contacts`, `refused`, `bad_json` —
+      сейчас всё сливается в пустые значения.
+      **Критерий:** каждый прогон даёт статус на компанию, silent fallback = 0.
+- [ ] Разделить кэш: `cache/raw/` (краул) и `cache/llm/` (модель + промпт +
+      schema + версия входных данных) — сейчас смешаны.
+      **Критерий:** смена модели/промпта не отдаёт устаревшие результаты.
+- [ ] Динамический discovery: sitemap + internal links вместо 8 fixed pages;
+      timeout 5 с → разумный; JS-fallback через Playwright.
+      **Критерий:** на фиксированных 20–50 сайтах 100% обработано.
+- [ ] Pydantic/JSON-схемы, проверки языка/формата; убрать `text[:9000]`
+      (весь сайт — ctx 163840/262144).
+      **Критерий:** ≥95% валидных structured outputs на golden-корпусе.
+- [ ] Зафиксировать golden-корпус 20–50 сайтов с ручной проверкой эталонов
+      (контакты, услуги, ICP) — до любого A/B моделей.
+      **Критерий:** эталонный JSON на каждый сайт.
+
+## Phase 2 — локальная модельная система
+
+- [ ] Единый provider/client: `.env` — base URL + модель по роли.
+      Сейчас LLM зашит на Z.AI, два независимых OpenAI-клиента.
+      **GLM не возвращать** (решение 2027-01-01): основная — локальная
+      `:8080`; внешний fallback — только если владелец решит, через тот же
+      provider, без переписывания `llm.py`/`outreach.py`.
+      **Критерий:** смена модели — правка конфига, не кода.
+- [ ] Refusal-detection + роутер по ролям (см. `ROLES.md`).
+      **Критерий:** `refused` отдельная метрика; uncensored — fallback,
+      не основа.
+- [ ] Бенчмарк на golden-корпусе: валидность JSON, доля фактов с цитатой,
+      качество русского (5+5 писем глазами), refusal rate, время.
+      **Критерий:** таблица по ролям, а не «мне кажется».
+- [ ] Vision по-настоящему: скриншот JS-сайта → `muse-3bpw-vision`,
+      `qwen4-stq`, `gemma-26b` — кто читает контакты, кто галлюцинирует.
+      **Критерий:** запись в `DONE.md` с примерами.
+- [ ] JSON-режим до переписывания: `response_format=json_object` на целевой
+      модели (локальные движки — через grammar, не OpenAI-совместимо).
+- [ ] Reasoning по роли: extraction — low, анализ/письма — high, judge — high.
+      **Критерий:** extraction заметно быстрее при том же качестве JSON.
+- [ ] `output/run_*.json` — manifest прогона (модель, промпт, версия, метрики).
+
+## Phase 3 — продукт
+
+- [ ] Узкий ICP (старт: промышленное оборудование / B2B services).
+- [ ] Динамический discovery вместо hardcoded seed-списка.
+- [ ] Provenance контактов: found / guessed / verified; SMTP-верификация ≠ MX.
+- [ ] Human review/export; одна интеграция отправки (SMTP, прогрев, анти-спам).
+- [ ] Reply/bounce/meeting tracking, learning loop (reply’и обратно в анализ).
+- [ ] UI (Streamlit/FastAPI) — только после стабильного ядра.
+- [ ] GitHub: remote создать, первый push — по команде владельца
+      (публичный/приватный — уточнить). В `.gitignore` уже: `.env`,
+      `.venv/`, `cache/*.json`, `logs/*.log`; финальные `output/*.csv` —
+      специально сохранены.
+
+## Definition of done (v1)
+
+- Fixed corpus 100% processed with explicit statuses.
+- ≥90% factual fields supported by source.
+- ≥80% evidence-backed personalized companies.
+- ≥95% valid structured outputs.
+- Every letter passes language/word/placeholder checks.
+- No silent fallback; quality/latency/refusal measured.
+- One-command rerun + tests.
+- Export/send result, not only CSV.
