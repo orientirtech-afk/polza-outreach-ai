@@ -52,17 +52,27 @@
   некорректно: сейчас 21/50 — `site unavailable`, вход пустой.
 - Git: репозиторий инициализирован 01.01 (ветка `main`); remote/GitHub —
   по команде владельца. Коммит после каждой вехи.
+- 01.01 (после верификации 31/50): 12 `site_unavailable` сайтов остаются
+  в корпусе с явным статусом (решение владельца) — DoD «100% обработано»
+  выполнено; пригодных эталонов 31/50.
 
-## 2. Текущее состояние (снимок, 01.01)
+## 2. Текущее состояние (снимок, 01.01, конец вехи верификации)
 
-- Исходный проект: 50 seed-компаний, модули сбора/скрапинга/анализа/
-  писем, 21 тест — passed. См. `docs/DONE.md`.
-- Измерено: Task2 — 24/50 personalization, 21 `site unavailable`;
-  `.venv` сломан (Python 3.12 пропал), тесты через uv.
-- Локально: `:8080`, 17 моделей, GLM убрана. Smoke HNC + тест всех
-  моделей на один вопрос — в `docs/DONE.md`.
-- Следующее: Phase 1 — `.venv`, статусы, разделение кэша, discovery,
-  golden-корпус. См. `docs/TODO.md`.
+- Golden-корпус 50 записей. Баланс: **31 verified · 7 отклонено судьёй
+  (текст есть) · 12 `site_unavailable`** (мёртвые/заблокированные сайты).
+- Phase 1 вехи закрыты (детали — `docs/DONE.md`): `.venv` 3.11.9, статусы
+  краула, кэш raw/llm, discovery (robots→sitemap→links), JS-fallback
+  (Playwright, главная первой, легитимные редиректы), обход 22
+  site_unavailable — восстановлено 10/22, `verify_auto.py`
+  (экстрактор `qwen4-35b-a3b-stq`, судья `mistral-5-nano`), 64 теста.
+- Решение владельца 01.01: **12 мёртвых сайтов остаются в корпусе с
+  явным статусом `site_unavailable`** — не вычёркивать, не заменять.
+  Это честные negative-примеры; DoD «100% обработано с явными статусами»
+  выполнено.
+- Локально: `:8080`, GLM убрана. Git: remote GitHub, последний коммит —
+  см. `docs/DONE.md` (веха верификации 31/50 запушена).
+- Следующее: выборочная сверка ~10% verified человеком, затем Phase 2 —
+  роутер моделей и бенчмарк по ролям. См. `docs/TODO.md`.
 
 ## 3. Definition of done (v1)
 
@@ -94,3 +104,7 @@
 - 2027-01-01: memory split — `docs/DONE.md`, `docs/TODO.md`,
   `docs/ROLES.md`; `WORKPLAN.md` became index; git `main` initialised.
   Next: Phase 1 (see `docs/TODO.md`).
+- 2027-01-01: Phase 1 done — 31/50 verified (JS-fallback +10 recovered,
+  judge mistral-5-nano + extractor qwen4-35b-a3b-stq); owner decision:
+  keep 12 dead sites as `site_unavailable`. Next: 10% human spot-check,
+  then Phase 2 (router/benchmark).
