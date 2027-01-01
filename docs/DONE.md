@@ -4,6 +4,31 @@
 > (если применимо) измерением. Гипотезы и решения — в `../WORKPLAN.md`
 > (§1a) и `TODO.md`. Новое — сверху, датой. Не удалять, только дополнять.
 
+## 2027-01-01 — Повторная верификация: 31/50 verified (qwen-экстрактор + mistral-судья)
+
+- Прогон `verify_auto.py --skip-unavailable --model qwen4-35b-a3b-stq
+  --judge mistral-5-nano` по 14 записям (10 восстановленных JS-fallback +
+  4 ранее отклонённых судьёй). Мёртвые 12 пропущены (не тратим краул).
+- **Итог: 31/50 verified** (было 24, **+7**).
+- Заново верифицированы (7): `yclients.com`, `workle.ru`, `cdek.ru`,
+  `boxberry.ru`, `yakov.partners`, `tinkoff.ru`, `tochka.com`. `workle.ru`
+  прошёл в этот раз (ранее судья отклонял personalization) — новая модель
+  дала поддерживаемый текст.
+- **Судья поймал неподтверждённые факты в 4 восстановленных сайтах**
+  (остались `verified=False`, это честные negative-примеры, не ошибки
+  краула): `argustelecom.ru` (industry «BSS/OSS» отсутствует в тексте),
+  `business.vk.com` (markets «IT-разработчики/HR» не названы; personalization
+  «шесть направлений» противоречит восьми), `ashmanov.com` (personalization
+  «GEO с 2001» — в тексте 2001 только основание агентства), `modulbank.ru`
+  (personalization «Вы запустили CafeStore» не подтверждена).
+- Ранее отклонённые и не прошедшие снова (3): `amocrm.ru` (markets),
+  `business.skyeng.ru` (not supported; no email), `progression.ru`
+  (not supported).
+- **Баланс корпуса:** 31 verified · 7 отклонено судьёй (текст есть) ·
+  12 `site_unavailable` (мёртвые/заблокированные). Сумма 50.
+- Вывод: JS-fallback снял 10 сайтов из «мёртвых»; судья работает — отсекает
+  галлюцинации экстрактора (BSS/OSS, «шесть направлений», GEO-даты).
+
 ## 2027-01-01 — Второй проход JS-fallback: +6 редирект-сайтов, итого 10/22
 
 - После исправлений (главная первой + `JS_FOLLOW_REDIRECTS`) повторный обход
