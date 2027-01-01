@@ -28,9 +28,16 @@
       `TIMEOUT` 5 → 15 с; `main.py` — raw-кэш читается до краула,
       LLM-результат кэшируется только не-error статусы.
       Старые плоские `cache/*.json` больше не читаются (свежий старт).
-- [ ] Динамический discovery: sitemap + internal links вместо 8 fixed pages;
+- [x] Динамический discovery: sitemap + internal links вместо 8 fixed pages;
       timeout 5 с → разумный; JS-fallback через Playwright.
       **Критерий:** на фиксированных 20–50 сайтах 100% обработано.
+      **Сделано 01.01:** `scraper.discover_urls` — robots.txt → sitemap.xml
+      → ссылки с главной; только свой домен, дедуп, приоритет contact/about,
+      лимит `MAX_DISCOVERED_PAGES=12`; `crawl_site_with_status` обходит
+      найденное, затем `PAGES_TO_CHECK` как fallback. `TIMEOUT` 5 → 15 с
+      (в вехе статусов/кэша). 5 тестов, всего 39 passed.
+      **Остаётся:** JS-fallback через Playwright + прогон на 20–50 сайтах
+      (нужен golden-корпус) — в Phase 1/2 по факту.
 - [ ] Pydantic/JSON-схемы, проверки языка/формата; убрать `text[:9000]`
       (весь сайт — ctx 163840/262144).
       **Критерий:** ≥95% валидных structured outputs на golden-корпусе.

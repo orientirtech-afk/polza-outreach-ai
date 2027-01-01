@@ -22,7 +22,9 @@ from urllib.parse import urljoin
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from config import TIMEOUT, MAX_TEXT_LENGTH, USER_AGENT, PAGES_TO_CHECK
+from config import (
+    TIMEOUT, MAX_TEXT_LENGTH, USER_AGENT, PAGES_TO_CHECK, MAX_DISCOVERED_PAGES,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -111,26 +113,150 @@ def fetch_page(url: str) -> str | None:
 
 
 # =========================
+# DISCOVERY (Phase 1)
+# =========================
+# Порядок: robots.txt (Sitemap:) -> sitemap.xml -> ссылки с главной.
+# Только свой домен, без фрагментов и файлов; приоритет — contact/about/team.
+
+_ASSET_SUFFIXES = (".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp", ".pdf",
+                   ".css", ".js", ".ico", ".xml", ".rss")
+_PRIORITY_KEYWORDS = ("contact", "about", "team", "kontakt", "o-nas",
+                      "o-kompanii", "company", "who", "mission")
+
+
+def fetch_html(url: str) -> str | None:
+    """Сырой HTML страницы (для robots/sitemap/ссылок) или None."""
+    try:
+        response = session.get(url, timeout=TIMEOUT, allow_redirects=True)
+        response.raise_for_status()
+        if get_domain(response.url) != get_domain(url):
+            return None
+        return response.text
+    except Exception as e:
+        logger.warning(f"Failed loading HTML {url}: {e}")
+        return None
+
+
+def _same_domain_url(base: str, href: str) -> str | None:
+    """Абсолютный URL на тот же домен, без фрагментов/ассетов, иначе None."""
+    if not href:
+        return None
+    url = urljoin(base, href.strip())
+    if url.startswith(("mailto:", "tel:", "javascript:", "#")):
+        return None
+    url = url.split("#")[0]
+    if get_domain(url) != get_domain(base):
+        return None
+    if url.lower().split("?")[0].endswith(_ASSET_SUFFIXES):
+        return None
+    return url.rstrip("/") or url
+
+
+def _sitemaps_from_robots(robots_text: str) -> list[str]:
+    urls = []
+    for line in robots_text.splitlines():
+        key, _, value = line.partition(":")
+        if key.strip().lower() == "sitemap" and value.strip():
+            urls.append(value.strip())
+    return urls
+
+
+def _urls_from_sitemap(xml_text: str) -> list[str]:
+    soup = BeautifulSoup(xml_text, "lxml-xml")
+    urls = []
+    for loc in soup.find_all("loc"):
+        if loc.string and loc.string.strip():
+            urls.append(loc.string.strip())
+    return urls
+
+
+def _urls_from_homepage(html: str, base_url: str) -> list[str]:
+    soup = BeautifulSoup(html, "lxml")
+    found = []
+    for a in soup.find_all("a", href=True):
+        url = _same_domain_url(base_url, a["href"])
+        if url and url != base_url.rstrip("/"):
+            found.append(url)
+    return found
+
+
+def _prioritize(urls: list[str]) -> list[str]:
+    """Сначала страницы с контактными/о-компании ключевыми словами."""
+    def rank(url: str) -> int:
+        low = url.lower()
+        return 0 if any(k in low for k in _PRIORITY_KEYWORDS) else 1
+
+    return sorted(urls, key=rank)  # stable: порядок внутри группы сохранён
+
+
+def discover_urls(domain: str) -> list[str]:
+    """
+    Найти страницы сайта без фиксированного списка:
+    robots.txt -> sitemap.xml -> ссылки с главной.
+    Дедупликация, только свой домен, лимит MAX_DISCOVERED_PAGES.
+    Возвращает URL-ы в порядке приоритета (главная — первой).
+    """
+    base_url = normalize_url(domain)
+    home = base_url.rstrip("/")
+    discovered: list[str] = [home]
+
+    def add(urls):
+        for u in urls:
+            if u not in discovered:
+                discovered.append(u)
+
+    robots = fetch_html(urljoin(base_url, "/robots.txt"))
+    sitemap_urls: list[str] = _sitemaps_from_robots(robots) if robots else []
+    if not sitemap_urls:
+        sitemap_urls = [urljoin(base_url, "/sitemap.xml")]
+    for sm_url in sitemap_urls[:3]:
+        xml = fetch_html(sm_url)
+        if xml:
+            add(_urls_from_sitemap(xml))
+
+    html = fetch_html(home)
+    if html:
+        add(_urls_from_homepage(html, home))
+
+    # Фильтр по домену для всех источников (sitemap может содержать чужие).
+    rest = [u for u in discovered[1:] if get_domain(u) == get_domain(home)]
+    rest = _prioritize(rest)[:MAX_DISCOVERED_PAGES]
+    return [home] + rest
+
+
+# =========================
 # SITE CRAWLER
 # =========================
-
 
 def crawl_site_with_status(domain: str) -> tuple[str, str]:
     """
     Как crawl_site, но возвращает (текст, статус):
     `ok` — хотя бы одна страница загрузилась,
     `site_unavailable` — ни одна.
+
+    Порядок: discovery (robots/sitemap/ссылки), затем PAGES_TO_CHECK
+    как запасной вариант. Лимит — MAX_DISCOVERED_PAGES + len(PAGES_TO_CHECK).
     """
     from status import OK, SITE_UNAVAILABLE
 
     base_url = normalize_url(domain)
+    tried: set[str] = set()
     collected = []
 
-    for page in PAGES_TO_CHECK:
-        url = urljoin(base_url, page.lstrip("/"))
+    def try_fetch(url: str):
+        key = url.rstrip("/")
+        if key in tried:
+            return
+        tried.add(key)
         text = fetch_page(url)
         if text:
             collected.append(f"SOURCE: {url}\nCONTENT: {text}")
+
+    for url in discover_urls(domain):
+        try_fetch(url)
+
+    for page in PAGES_TO_CHECK:
+        try_fetch(urljoin(base_url, page.lstrip("/")))
 
     if not collected:
         return "", SITE_UNAVAILABLE

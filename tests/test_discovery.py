@@ -1,0 +1,94 @@
+"""Тесты discovery: robots.txt -> sitemap.xml -> ссылки с главной."""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+import scraper
+
+
+def _fake_fetch_html(pages):
+    def fake(url):
+        return pages.get(url.rstrip("/") if url.endswith("/") and not url.endswith(".xml") else url)
+    return fake
+
+
+ROBOTS = "User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml\n"
+SITEMAP = """<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url><loc>https://example.com/about</loc></url>
+<url><loc>https://example.com/products</loc></url>
+<url><loc>https://other.com/evil</loc></url>
+</urlset>"""
+HOMEPAGE = """<html><body>
+<a href="/contacts">Контакты</a>
+<a href="https://example.com/about">About</a>
+<a href="https://example.com/logo.png">logo</a>
+<a href="mailto:info@example.com">mail</a>
+<a href="https://other.com/x">external</a>
+<a href="/news">news</a>
+</body></html>"""
+
+
+def test_discover_from_robots_sitemap_and_homepage(monkeypatch):
+    pages = {
+        "https://example.com/robots.txt": ROBOTS,
+        "https://example.com/sitemap.xml": SITEMAP,
+        "https://example.com": HOMEPAGE,
+    }
+    monkeypatch.setattr(scraper, "fetch_html", _fake_fetch_html(pages))
+    urls = scraper.discover_urls("example.com")
+
+    assert urls[0] == "https://example.com"
+    assert "https://example.com/contacts" in urls
+    assert "https://example.com/about" in urls
+    assert "https://example.com/products" in urls
+    assert "https://example.com/news" in urls
+    assert "https://other.com/evil" not in urls
+    assert "https://other.com/x" not in urls
+    assert not any(u.endswith(".png") for u in urls)
+    # contacts/about — приоритетнее, чем products/news
+    assert urls.index("https://example.com/contacts") < urls.index("https://example.com/news")
+
+
+def test_discover_falls_back_to_default_sitemap(monkeypatch):
+    pages = {"https://example.com/sitemap.xml": SITEMAP, "https://example.com": ""}
+    monkeypatch.setattr(scraper, "fetch_html", _fake_fetch_html(pages))
+    urls = scraper.discover_urls("example.com")
+    assert "https://example.com/about" in urls
+
+
+def test_discover_without_any_source_returns_home(monkeypatch):
+    monkeypatch.setattr(scraper, "fetch_html", lambda url: None)
+    assert scraper.discover_urls("example.com") == ["https://example.com"]
+
+
+def test_crawl_uses_discovered_pages(monkeypatch):
+    pages = {"https://example.com": HOMEPAGE}
+    monkeypatch.setattr(scraper, "fetch_html", _fake_fetch_html(pages))
+    fetched = []
+
+    def fake_fetch_page(url):
+        fetched.append(url)
+        return f"text of {url}"
+
+    monkeypatch.setattr(scraper, "fetch_page", fake_fetch_page)
+    text, st = scraper.crawl_site_with_status("example.com")
+
+    assert st == "ok"
+    assert "https://example.com/contacts" in fetched
+    assert "https://example.com/news" in fetched
+    assert "text of https://example.com/contacts" in text
+
+
+def test_crawl_dedupes_discovered_and_fixed_pages(monkeypatch):
+    monkeypatch.setattr(scraper, "fetch_html", lambda url: None)
+    calls = []
+
+    def fake_fetch_page(url):
+        calls.append(url)
+        return "content"
+
+    monkeypatch.setattr(scraper, "fetch_page", fake_fetch_page)
+    scraper.crawl_site_with_status("example.com")
+    assert len(calls) == len(set(calls))

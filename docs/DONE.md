@@ -34,6 +34,18 @@
 - Тесты: `tests/test_status_cache.py` (+13) → **34 passed in 0.72s**;
   импорты `main`, `collect_base`, `verify_mismatches`, `export_from_cache` — ok.
 
+## 2027-01-01 — Phase 1: discovery (robots → sitemap → ссылки)
+
+- `scraper.discover_urls(domain)`: `robots.txt` (`Sitemap:`) → `sitemap.xml`
+  (до 3 файлов, fallback `/sitemap.xml`) → `<a href>` с главной.
+  Только свой домен (фильтр после сбора — тест поймал `other.com/evil`
+  из sitemap), без фрагментов/`mailto:`/ассетов, дедупликация, главная
+  первой, приоритет contact/about/team, лимит `MAX_DISCOVERED_PAGES=12`.
+- `crawl_site_with_status`: сначала discovery, затем `PAGES_TO_CHECK`
+  как запасной вариант; повторных URL нет (set `tried`).
+- Тесты `tests/test_discovery.py` (+5, с фейковым `fetch_html`, без сети):
+  **39 passed in 0.67s**.
+
 ## 2027-01-01 — аудит исходного проекта
 
 - Раздельные модули: сбор базы, скрапинг, извлечение email/MX, LLM-анализ,
