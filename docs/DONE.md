@@ -4,6 +4,65 @@
 > (если применимо) измерением. Гипотезы и решения — в `../WORKPLAN.md`
 > (§1a) и `TODO.md`. Новое — сверху, датой. Не удалять, только дополнять.
 
+## 2027-01-01 — Починка 19 списанных записей: 3 восстановлены, честно 11/50
+
+- Решение владельца 01.01: весь план (ре-краул 13 + верификация, заметки
+  4+2, повторный прогон workle/molmash/yakov.partners). Проводник 1929 с.
+- **Восстановлены 3/3**: `workle.ru` (support@workle.ru), `molmash.ru`
+  (sales@molmash.ru), `yakov.partners` (info@yakovpartners.ru) —
+  повторная экстракция + строгий судья прошли.
+- **13 ре-краулов остались unverified:**
+  - **7 — экстрактор не нашёл email на сайте** (`bitrix24`, `mindbox`,
+    `sollers-auto`, `kamaz`, `pixonic`, `pecom`, `fbk`). Но живая проба
+    нашла почту компании на контакт-страницах (`pr@1c-bitrix.ru`,
+    `info@mindbox.ru`, `info@sollers-auto.com`, `export@kamaz.ru`,
+    `inbox@pixonic.com`, `pecom@pecom.ru`, `fbk@fbk.ru`) — краулер с
+    discovery до них не дошёл (типовые пути /contacts, /kontakty — 404).
+    Это дыра покрытия краулера, а не «почты нет».
+  - **6 — строгий судья отклонил факты:** `retailcrm` (персонализация про
+    клиента-аптечную сеть, а не про RetailCRM; «1 500 аптек», не «точек»),
+    `moysklad` (markets «Россия» прямо не заявлен), `carrotquest`
+    (industry «SaaS» не указан), `i-media` (markets частично), `kit-spb`
+    (markets), `custis` (products: ПКИ «совместно с ЭТП ГПБ» vs «CUSTIS
+    самостоятельно»).
+- **6 заметок без LLM:** 4 — публичной почты нет, формы/чаты (`kontur`,
+  `performance-lab`, `cdek`, `tinkoff`); 2 — почта не на домене компании
+  (`aitarget`→support@evido.me, `boxberry`→help@dostavka.yandex.ru).
+- Корпус: **11 verified · 27 отклонено · 12 `site_unavailable`**. Честное
+  состояние: verified = только прошедшие строгого судью + email, найденный
+  на сайте. Все 50 записей имеют явный статус — DoD «100% обработано»
+  по-прежнему выполнено.
+- Вывод: строгий судья работает (ловит subject-ошибки и галлюцинации
+  markets/products); узкие места — выбор страниц краулером (email-страницы
+  не доскрэлены) и переинтерпретация экстрактором.
+
+## 2027-01-01 — Речекер судьи по 30 verified: 22 списаны, чистых 8
+
+- Прогон judge-only (`mistral-5-nano`, усиленный prompt 01.01) + детерминированная
+  проверка «email есть в raw-тексте сайта» по всем 30 verified (1217 с).
+- **Итог: 8/50 verified.** Выжили: `yclients.com`, `sibur.ru`, `uralchem.com`,
+  `sozvezdie.ru`, `energomera.ru`, `adventum.ru`, `ibs.ru`, `tochka.com`.
+- **Списаны 22:**
+  - **19 — seed-email не найден на сайте** (`bitrix24`, `retailcrm`,
+    `moysklad`, `kontur`, `carrotquest`, `mindbox`, `sollers-auto`, `kamaz`,
+    `aitarget`, `pixonic`, `i-media`, `performance-lab`, `cdek`, `boxberry`,
+    `pecom`, `kit-spb`, `fbk`, `custis`, `tinkoff`). Старый `verify_auto`
+    подставлял seed из Task1-черновика через fallback (`sales@домен` —
+    угаданный шаблон). Ровно «silent fallback», который запрещает DoD.
+  - **3 — строгий судья отклонил персонализацию:** `workle.ru` («150+
+    предложений» в банках/страховании/туризме — в тексте этого сужения нет),
+    `molmash.ru` («комплект» приписан не тому проекту), `yakov.partners`
+    (третье направление искажено).
+- **Проба живых сайтов (19 доменов):** у 13 почта компании на сайте ЕСТЬ
+  (у 2 seed-почта оказалась настоящей — `moysklad`, `mindbox` — краулер
+  просто не доскрэлил из-за обрезки текста на 12000); у 4 публичной почты
+  нет (формы/чаты: `kontur`, `performance-lab`, `cdek`, `tinkoff`); у 2
+  почта не на домене компании (`aitarget`→evido.me, `boxberry`→яндекс).
+- Вывод: «verified» в полном прогоне был завышен из-за seed-fallback почты;
+  речекер вернул корпус к честному состоянию. Починка 19 записей
+  (ре-краул discovery + email из найденного + строгий судья) — следующая
+  веха, см. `TODO.md`.
+
 ## 2027-01-01 — Сверка 10% verified: 2 замечания, которые судья пропустил
 
 - Отбор (seed=20270101): 3 из 31 verified — `ibs.ru`, `croc.ru`,
