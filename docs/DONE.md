@@ -4,6 +4,17 @@
 > (если применимо) измерением. Гипотезы и решения — в `../WORKPLAN.md`
 > (§1a) и `TODO.md`. Новое — сверху, датой. Не удалять, только дополнять.
 
+## 2027-01-01 — `.venv` пересоздан (Phase 1, шаг 1)
+
+- Старый `.venv`: Python 3.12.10 из `C:\polza-test\polza-outreach-ai\.venv`,
+  интерпретатора 3.12 на машине нет (`py -0p`: только 3.13.17 и 3.11.9).
+- Пересоздан: `py -3.11 -m venv .venv` → **Python 3.11.9**.
+- Установлено: `requirements.txt` + `pytest` (добавлен в requirements как
+  `pytest>=8.0`).
+- Прогон: `.venv\Scripts\python.exe -m pytest tests -v` →
+  **21 passed, 1 warning, in 0.69s** (warning — DeprecationWarning
+  `strip_cdata` в bs4/lxml, не ошибка).
+
 ## 2027-01-01 — аудит исходного проекта
 
 - Раздельные модули: сбор базы, скрапинг, извлечение email/MX, LLM-анализ,
