@@ -57,8 +57,10 @@
 - [ ] Human review/export; одна интеграция отправки (SMTP, прогрев, анти-спам).
 - [ ] Reply/bounce/meeting tracking, learning loop (reply’и обратно в анализ).
 - [ ] UI (Streamlit/FastAPI) — только после стабильного ядра.
-- [ ] GitHub: remote создать, первый push — по команде владельца
-      (публичный/приватный — уточнить). В `.gitignore` уже: `.env`,
+- [x] GitHub: `origin` = https://github.com/orientirtech-afk/polza-outreach-ai
+      (существующий репозиторий, 01.01). Исходный коммит `0ff12de`
+      слит в `main` (merge `a52217e`), первый push сделан; дальше push
+      после каждой вехи. В `.gitignore` уже: `.env`,
       `.venv/`, `cache/*.json`, `logs/*.log`; финальные `output/*.csv` —
       специально сохранены.
 
