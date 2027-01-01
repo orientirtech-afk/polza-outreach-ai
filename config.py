@@ -5,9 +5,22 @@
 """
 
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 
 load_dotenv()
+
+# Корень проекта — папка, где лежит config.py. Относительные пути к кэшу,
+# output и логам разрешаются от него, а не от текущей рабочей директории:
+# иначе запуск из другой папки фрагментирует кэш (каждый CWD — свой cache/).
+PROJECT_ROOT = Path(__file__).resolve().parent
+
+
+def _abs_path(p: str) -> str:
+    """Абсолютный путь: относительные — от корня проекта."""
+    path = Path(p)
+    return str(path if path.is_absolute() else PROJECT_ROOT / path)
 
 # =========================
 # LLM
@@ -93,14 +106,14 @@ EMAIL_MAX_WORDS_HARD = 130
 INPUT_FILE_TASK1 = "task1_companies.csv"          # 50 собранных компаний
 INPUT_FILE_TASK4 = "task4_input.csv"              # 15 компаний от Polza
 
-# Выходные данные.
-OUTPUT_DIR = "output"
+# Выходные данные (OUTPUT_DIR — абсолютный, от корня проекта).
+OUTPUT_DIR = _abs_path(os.getenv("OUTPUT_DIR", "output"))
 OUTPUT_FILE_TASK1 = "output/task1_personalized.csv"
 OUTPUT_FILE_TASK4 = "output/task4_verified.csv"
 
-# Служебные.
-CACHE_DIR = "cache"
-LOG_FILE = "logs/run.log"
+# Служебные (абсолютные: от корня проекта, а не от CWD).
+CACHE_DIR = _abs_path(os.getenv("CACHE_DIR", "cache"))
+LOG_FILE = _abs_path(os.getenv("LOG_FILE", "logs/run.log"))
 
 # =========================
 # ПРИОРИТЕТ EMAIL-АДРЕСОВ
