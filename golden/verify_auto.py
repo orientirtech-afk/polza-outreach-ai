@@ -100,6 +100,8 @@ def verify_record(record: dict, model: str, judge: str) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Auto-verify golden corpus")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--force", action="store_true",
+                        help="re-verify records that are already verified")
     parser.add_argument("--model", default="qwen4-35b-a3b-stq")
     parser.add_argument("--judge", default="mistral-5-nano")
     parser.add_argument("--in", dest="inp", default=str(Path(__file__).parent / "corpus.jsonl"))
@@ -107,18 +109,21 @@ def main() -> int:
     args = parser.parse_args()
 
     rows = load_corpus(Path(args.inp))
-    todo = rows[: args.limit] if args.limit else rows
-    print(f"Verifying {len(todo)} records with {args.model} + judge {args.judge}...")
-    verified = 0
-    for i, rec in enumerate(todo, 1):
-        updated = verify_record(rec, args.model, args.judge)
-        rows[i - 1] = updated
-        verified += bool(updated.get("verified"))
-        print(f"  [{i}/{len(todo)}] {rec.get('website')}: "
+    indexes = [i for i, r in enumerate(rows) if args.force or not r.get("verified")]
+    if args.limit:
+        indexes = indexes[: args.limit]
+    print(f"Verifying {len(indexes)} records with {args.model} + judge {args.judge}...")
+    out_path = Path(args.out)
+    for n, i in enumerate(indexes, 1):
+        updated = verify_record(rows[i], args.model, args.judge)
+        # Сохраняем после каждой записи: прерывание не теряет прогресс.
+        rows[i] = updated
+        write_corpus(out_path, rows)
+        print(f"  [{n}/{len(indexes)}] {rows[i].get('website')}: "
               f"verified={updated.get('verified')} "
-              f"{updated.get('auto_note', '')}")
-    write_corpus(Path(args.out), rows)
-    print(f"Done: {verified}/{len(todo)} verified -> {args.out}")
+              f"{updated.get('auto_note', '')}", flush=True)
+    verified = sum(1 for r in rows if r.get("verified"))
+    print(f"Done: {verified}/{len(rows)} verified -> {args.out}")
     return 0
 
 
