@@ -10,6 +10,34 @@ from build_golden import build_records
 from verify_auto import select_indexes
 
 
+def test_verify_record_rejects_seed_email_fallback(monkeypatch):
+    """Регрессия 01.01 (сверка 10%, croc.ru): verify_record подставлял
+    seed-email из expected, если экстрактор не нашёл почту на сайте.
+    Теперь verified=False без подтверждённой почты."""
+    import verify_auto
+    import llm as llm_mod
+
+    record = {"website": "croc.ru",
+              "expected": {"email": "sales@croc.ru", "mx_valid": False}}
+    monkeypatch.setattr(verify_auto.cache, "raw_key", lambda site: site)
+    monkeypatch.setattr(verify_auto.cache, "load",
+                        lambda key, namespace=None: {"text": "текст сайта без почт"})
+    monkeypatch.setattr(verify_auto, "extract_contacts",
+                        lambda text, hint_domain=None: {"email": None, "mx_valid": False})
+    monkeypatch.setattr(verify_auto, "crawl_site_with_status",
+                        lambda site: ("не должен вызываться", "ok"))
+    monkeypatch.setattr(llm_mod, "MODEL", "m")
+    monkeypatch.setattr(llm_mod, "analyze_company",
+                        lambda text: {"industry": "ИТ", "_status": "ok"})
+    monkeypatch.setattr(llm_mod, "judge_facts",
+                        lambda text, analysis: {"supported": True, "issues": []})
+
+    rec = verify_auto.verify_record(record, "m", "j")
+    assert rec["verified"] is False
+    assert rec["expected"]["email"] is None
+    assert "seed email not accepted" in rec["auto_note"]
+
+
 def test_select_indexes_skips_only_uncached_crawl_failures(monkeypatch):
     import verify_auto
 

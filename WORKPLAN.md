@@ -58,13 +58,17 @@
 
 ## 2. Текущее состояние (снимок, 01.01, конец вехи верификации)
 
-- Golden-корпус 50 записей. Баланс: **31 verified · 7 отклонено судьёй
-  (текст есть) · 12 `site_unavailable`** (мёртвые/заблокированные сайты).
+- Golden-корпус 50 записей. Баланс: **30 verified · 8 отклонено (текст
+  есть) · 12 `site_unavailable`** (мёртвые/заблокированные сайты).
 - Phase 1 вехи закрыты (детали — `docs/DONE.md`): `.venv` 3.11.9, статусы
   краула, кэш raw/llm, discovery (robots→sitemap→links), JS-fallback
   (Playwright, главная первой, легитимные редиректы), обход 22
   site_unavailable — восстановлено 10/22, `verify_auto.py`
-  (экстрактор `qwen4-35b-a3b-stq`, судья `mistral-5-nano`), 64 теста.
+  (экстрактор `qwen4-35b-a3b-stq`, судья `mistral-5-nano`), 66 тестов.
+- Сверка 10% verified человеком сделана 01.01: из 3 записей 1 чистая;
+  croc.ru сброшен (seed-email не подтверждён), tochka.com — персонализация
+  исправлена и перепроверена. Судья усилен (субъект), email-policy: только
+  найденный на сайте.
 - Решение владельца 01.01: **12 мёртвых сайтов остаются в корпусе с
   явным статусом `site_unavailable`** — не вычёркивать, не заменять.
   Это честные negative-примеры; DoD «100% обработано с явными статусами»
@@ -108,3 +112,7 @@
   judge mistral-5-nano + extractor qwen4-35b-a3b-stq); owner decision:
   keep 12 dead sites as `site_unavailable`. Next: 10% human spot-check,
   then Phase 2 (router/benchmark).
+- 2027-01-01: spot-check 10% (3 записи): croc.ru сброшен (seed-email не
+  подтверждён), tochka.com персонализация исправлена + перепроверена →
+  30/50 verified; judge prompt усилен (субъект), email-policy: только
+  найденный на сайте; 66 passed. Phase 1 закрыта.

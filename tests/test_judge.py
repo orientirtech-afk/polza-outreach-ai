@@ -5,7 +5,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from llm import _parse_judge
+from llm import JUDGE_SYSTEM_PROMPT, _parse_judge
+
+
+def test_judge_prompt_requires_subject_check():
+    """Регрессия 01.01 (сверка 10%): судья пропускал персонализацию
+    с неверным субъектом (тарифы клиента приписаны самой компании)."""
+    assert "Субъект персонализации" in JUDGE_SYSTEM_PROMPT
+    assert "не совпадает с компанией" in JUDGE_SYSTEM_PROMPT
 
 
 def test_parse_judge_supported():

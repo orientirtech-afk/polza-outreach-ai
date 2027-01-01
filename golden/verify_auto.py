@@ -66,7 +66,10 @@ def verify_record(record: dict, model: str, judge: str) -> dict:
             return rec
 
     contacts = extract_contacts(text, hint_domain=get_domain(website))
-    email = contacts.get("email") or record.get("expected", {}).get("email")
+    # Email — только найденный на сайте. Seed-email из expected НЕ
+    # используем: неподтверждённая почта — галлюцинация (сверка 01.01:
+    # croc.ru прошёл с seed-email, которого нет в тексте сайта).
+    email = contacts.get("email")
 
     llm.MODEL = model
     analysis = llm.analyze_company(text)
@@ -94,7 +97,9 @@ def verify_record(record: dict, model: str, judge: str) -> dict:
         rec["verified"] = False
         rec["auto_note"] = "; ".join(verdict.get("issues") or ["not supported"])
         if not email:
-            rec["auto_note"] = (rec["auto_note"] + "; no email").strip("; ")
+            rec["auto_note"] = (rec["auto_note"]
+                                + "; email not found on site (seed email not accepted)"
+                                ).strip("; ")
     return rec
 
 
