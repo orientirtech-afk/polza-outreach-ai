@@ -59,6 +59,18 @@
 - `requirements.txt`: `pydantic>=2.0`. Тесты `tests/test_schemas.py` (+6):
   **45 passed in 0.68s**.
 
+## 2027-01-01 — Phase 1: golden-корпус (черновик)
+
+- `golden/corpus.jsonl`: **50 записей** из `output/task1_companies.csv`
+  (+ черновой анализ из `output/task2_personalized.csv`): email у 42,
+  industry у 24. Все `verified: false` — черновик, не эталон.
+- `golden/build_golden.py`: генератор (`--limit`, `--out`), форма записи
+  `company/website/expected{email,mx_valid,industry,products,markets,
+  decision_maker_*,personalization}/source/verified`.
+- `golden/README.md`: ручная проверка сайтов глазами, метрики корпуса
+  (валидность ≥95%, факты ≥90%, personalization ≥80%, refusal, время).
+- Тесты `tests/test_golden.py` (+3): **48 passed in 0.66s**.
+
 ## 2027-01-01 — аудит исходного проекта
 
 - Раздельные модули: сбор базы, скрапинг, извлечение email/MX, LLM-анализ,
