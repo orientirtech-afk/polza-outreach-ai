@@ -13,15 +13,11 @@ load_dotenv()
 # LLM
 # =========================
 
-# API-ключ Z.AI берётся из .env (НЕ коммитить).
-API_KEY = os.getenv("ZAI_API_KEY")
-
-# Эндпоинт Z.AI (OpenAI-совместимый).
-BASE_URL = "https://api.z.ai/api/paas/v4/"
-
-# Используемая модель.
-# glm-4.7-flash — бесплатная, поддерживает thinking, стабильна в JSON-режиме.
-MODEL = "glm-4.7-flash"
+# Локальный сервер Basalt (OpenAI-совместимый). GLM убрана 01.01.
+# Переопределяется через .env: LLM_BASE_URL / LLM_MODEL / LLM_API_KEY.
+API_KEY = os.getenv("LLM_API_KEY", "local")
+BASE_URL = os.getenv("LLM_BASE_URL", "http://127.0.0.1:8080/v1")
+MODEL = os.getenv("LLM_MODEL", "qwen4-35b-a3b-stq")
 
 # Сколько раз ретраить при ошибке LLM.
 LLM_MAX_RETRIES = 5    # было 3

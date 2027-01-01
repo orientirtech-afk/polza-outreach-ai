@@ -245,8 +245,8 @@ def crawl_site_with_status(domain: str) -> tuple[str, str]:
 
     def try_fetch(url: str):
         key = url.rstrip("/")
-        if key in tried:
-            return
+        if key in tried or url.lower().split("?")[0].endswith(".xml"):
+            return  # sitemap.xml — для discovery, не для текста анализа
         tried.add(key)
         text = fetch_page(url)
         if text:

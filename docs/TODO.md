@@ -53,8 +53,12 @@
       **Сделано 01.01:** `golden/corpus.jsonl` — 50 записей (черновик из
       Task1+Task2: email у 42, industry у 24), `golden/build_golden.py`
       (+3 теста, всего 48 passed), `golden/README.md`.
-      **Остаётся владельцу:** проверить сайты глазами, заполнить
-      `expected`, выставить `verified: true` (цель 20–50).
+      **Ручная проверка убрана 01.01:** `golden/verify_auto.py` —
+      краул → extractor → judge (`qwen4-35b-a3b-stq` + `mistral-5-nano`);
+      `verified: true` только при supported + email. Прогон на 5:
+      3/5 верифицировано, 2 не прошли честно (judge поймал markets и
+      цифры в personalization). Человек — выборочный контроль 10%.
+      **Остаётся:** прогон на всех 50 + выборочная сверка 10%.
 
 ## Phase 2 — локальная модельная система
 

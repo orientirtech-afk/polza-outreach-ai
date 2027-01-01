@@ -71,6 +71,23 @@
   (валидность ≥95%, факты ≥90%, personalization ≥80%, refusal, время).
 - Тесты `tests/test_golden.py` (+3): **48 passed in 0.66s**.
 
+## 2027-01-01 — автоматическая верификация корпуса (ручная убрана)
+
+- `config.py`: GLM полностью убрана — `BASE_URL=http://127.0.0.1:8080/v1`,
+  `MODEL=qwen4-35b-a3b-stq` (env: `LLM_BASE_URL`/`LLM_MODEL`/`LLM_API_KEY`).
+  Сервер жив, 17 моделей.
+- `llm.judge_facts` + `_parse_judge`: второй проход, проверяет industry/
+  products/markets/personalization по тексту; `supported` только при
+  совпадении по смыслу.
+- `golden/verify_auto.py`: raw-краул (cache/raw) → `extract_contacts` →
+  `analyze_company` → `judge_facts`; `verified: true` при supported +
+  email + industry; `source: auto:<model>+<judge>`, иначе `auto_note`.
+- Прогон `--limit 5`: **3/5 верифицировано** (bitrix24, moysklad, kontur);
+  amocrm и retailcrm не прошли: judge поймал markets и цифры в
+  personalization, которых нет в тексте. Краул почищен от `sitemap.xml`
+  (XML не должен попадать в текст анализа).
+- Тесты `tests/test_judge.py` (+3): **51 passed in 0.72s**.
+
 ## 2027-01-01 — аудит исходного проекта
 
 - Раздельные модули: сбор базы, скрапинг, извлечение email/MX, LLM-анализ,

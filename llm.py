@@ -152,6 +152,52 @@ def _coerce_confidence(value) -> float:
         return 0.0
 
 
+JUDGE_SYSTEM_PROMPT = """Ты — строгий факт-чекер. Тебе даны текст сайта и анализ
+другой модели. Проверь каждое утверждение анализа (industry, products,
+markets, personalization) по тексту: есть ли оно там дословно по смыслу.
+Не придумывай: если факта в тексте нет — supported=false и укажи проблему.
+Верни ТОЛЬКО валидный JSON:
+{"supported": true, "issues": []}
+"""
+
+
+def _parse_judge(content: str) -> dict:
+    try:
+        data = json.loads(content or "")
+    except json.JSONDecodeError:
+        return {"supported": False, "issues": ["unparsable judge response"]}
+    if not isinstance(data, dict):
+        return {"supported": False, "issues": ["judge response not an object"]}
+    return {
+        "supported": bool(data.get("supported")),
+        "issues": [str(i) for i in (data.get("issues") or []) if str(i).strip()],
+    }
+
+
+def judge_facts(text: str, analysis: dict) -> dict:
+    """Второй проход: поддерживается ли анализ текстом сайта.
+
+    Возвращает {"supported": bool, "issues": [...]}. При ошибке/пустом
+    входе — supported=False (лучше пере-верить, чем поверить на слово).
+    """
+    if not text or not analysis:
+        return {"supported": False, "issues": ["empty input"]}
+    try:
+        response = client.chat.completions.create(
+            model=MODEL,
+            temperature=0,
+            response_format={"type": "json_object"},
+            messages=[
+                {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
+                {"role": "user", "content": f"TEXT:\n{text}\n\nANALYSIS:\n{json.dumps(analysis, ensure_ascii=False)}"},
+            ],
+        )
+        return _parse_judge(response.choices[0].message.content)
+    except Exception as e:
+        logger.warning(f"Judge failed: {e}")
+        return {"supported": False, "issues": [f"judge error: {e}"]}
+
+
 def normalize_result(raw: dict) -> dict:
     """Привести ответ LLM к форме `schemas.CompanyAnalysis`.
 
