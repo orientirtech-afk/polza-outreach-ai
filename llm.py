@@ -16,14 +16,13 @@ import json
 import time
 import logging
 
-from openai import OpenAI
-
-from config import API_KEY, BASE_URL, MODEL, LLM_MAX_RETRIES, LLM_RETRY_DELAY
+from config import ROLE_MODELS, LLM_MAX_RETRIES, LLM_RETRY_DELAY
+from provider import make_client
 from schemas import CompanyAnalysis
 
 logger = logging.getLogger(__name__)
 
-client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
+client = make_client()
 
 
 # =========================
@@ -91,8 +90,11 @@ def _with_status(result: dict, status: str) -> dict:
     return result
 
 
-def analyze_company(text: str) -> dict:
+def analyze_company(text: str, model: str | None = None) -> dict:
     """Анализ сайта через LLM с ретраями.
+
+    `model` — модель роли extractor; по умолчанию ROLE_MODELS["extractor"]
+    (правка конфига, не кода — Phase 2).
 
     Возвращаемый dict дополнительно несёт `_status` (status.OK /
     REFUSED / BAD_JSON / LLM_EMPTY) — main.py превращает его в статус
@@ -105,7 +107,7 @@ def analyze_company(text: str) -> dict:
     for attempt in range(LLM_MAX_RETRIES):
         try:
             response = client.chat.completions.create(
-                model=MODEL,
+                model=model or ROLE_MODELS["extractor"],
                 temperature=0,
                 response_format={"type": "json_object"},
                 messages=[
@@ -183,9 +185,10 @@ def _parse_judge(content: str) -> dict:
     }
 
 
-def judge_facts(text: str, analysis: dict) -> dict:
+def judge_facts(text: str, analysis: dict, model: str | None = None) -> dict:
     """Второй проход: поддерживается ли анализ текстом сайта.
 
+    `model` — модель роли judge; по умолчанию ROLE_MODELS["judge"].
     Возвращает {"supported": bool, "issues": [...]}. При ошибке/пустом
     входе — supported=False (лучше пере-верить, чем поверить на слово).
     """
@@ -193,7 +196,7 @@ def judge_facts(text: str, analysis: dict) -> dict:
         return {"supported": False, "issues": ["empty input"]}
     try:
         response = client.chat.completions.create(
-            model=MODEL,
+            model=model or ROLE_MODELS["judge"],
             temperature=0,
             response_format={"type": "json_object"},
             messages=[

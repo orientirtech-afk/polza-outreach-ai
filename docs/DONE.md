@@ -4,6 +4,36 @@
 > (если применимо) измерением. Гипотезы и решения — в `../WORKPLAN.md`
 > (§1a) и `TODO.md`. Новое — сверху, датой. Не удалять, только дополнять.
 
+## 2027-01-01 — Phase 2.1: единый provider + модели по ролям
+
+- Решение владельца: Phase 2 начата (после закрытия краулер-фикса и
+  ре-экстракции, 16/50 verified).
+- `provider.py` — единая точка создания OpenAI-клиента (`make_client`,
+  base URL/ключ из config/.env). `llm.py` и `outreach.py` больше не
+  создают клиентов сами и не читают глобальный `MODEL`.
+- `config.ROLE_MODELS` — модели по ролям: extractor/writer = `MODEL`
+  (дефолт `qwen4-35b-a3b-stq`), judge = `mistral-5-nano`. Переопределение
+  через `.env`: `LLM_MODEL_EXTRACTOR` / `LLM_MODEL_JUDGE` /
+  `LLM_MODEL_WRITER`. Смена модели — правка конфига, не кода (критерий
+  пункта выполнен).
+- `analyze_company(text, model=None)`, `judge_facts(text, analysis,
+  model=None)`, `generate_sequence(company, model=None)` — параметр
+  `model`; дефолт — роль. `verify_auto.verify_record` передаёт модели
+  параметрами (ребайнд `llm.MODEL` убран).
+- Удалены легаси Z.AI-скрипты (`test_key_direct.py`, `test_env_debug.py`;
+  история — в git). Raw-кэш отсоединён от индекса git
+  (`git rm --cached cache/raw`, файлы на диске сохранены): `.gitignore`
+  покрывал `cache/**/*.json`, но 5 файлов были закоммичены до паттерна.
+- Тесты: `tests/test_provider_roles.py` (+8: дефолты ролей, модель по
+  роли, параметр `model=`, base_url из config); обновлён
+  `test_golden.py` (лямбды под новый сигнатурный вызов). **82 passed.**
+- Модели на `:8080` (17 шт., снимок 01.01): agent-venus-35b
+  (+nvfp4/uncensored), gemma-4-12b-it, gemma-4-26b-a4b-it,
+  inkling-2-mini, mistral-5-nano, muse-glimmer-1.5 (unbound
+  +3bpw+vision, coder393-efficientthink), qwen3.8-flash-next,
+  qwen4-35b-a3b (+stq/uncensored/uncensored-vision). Кандидаты
+  бенчмарка по ролям — см. TODO (Phase 2).
+
 ## 2027-01-01 — Ре-экстракция 13 записей: 5 восстановлены, честно 16/50
 
 - Ре-экстракция 13 записей (7 email-gap + 6 judge-rejected) после фикса

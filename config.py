@@ -32,6 +32,15 @@ API_KEY = os.getenv("LLM_API_KEY", "local")
 BASE_URL = os.getenv("LLM_BASE_URL", "http://127.0.0.1:8080/v1")
 MODEL = os.getenv("LLM_MODEL", "qwen4-35b-a3b-stq")
 
+# Модели по ролям (Phase 2): смена модели — правка конфига/.env, не кода.
+# Роли (docs/ROLES.md): extractor — извлечение фактов, judge — проверка
+# фактов, writer — письма. Значения по умолчанию — измеренный базис 01.01.
+ROLE_MODELS = {
+    "extractor": os.getenv("LLM_MODEL_EXTRACTOR", MODEL),
+    "judge": os.getenv("LLM_MODEL_JUDGE", "mistral-5-nano"),
+    "writer": os.getenv("LLM_MODEL_WRITER", MODEL),
+}
+
 # Сколько раз ретраить при ошибке LLM.
 LLM_MAX_RETRIES = 5    # было 3
 
@@ -53,8 +62,9 @@ TIMEOUT = 15  # было 5: часть сайтов просто не успев
 MAX_TEXT_LENGTH = 12000
 
 # Параллельных воркеров в основном пайплайне.
-# 1 — чтобы не упираться в rate limit Z.AI (glm-4.7-flash очень чувствителен
-# к RPS). Если используете платный API с высоким лимитом — поднимите до 5.
+# 1 — локальный сервер :8080 держит одну модель в VRAM и свапает остальные;
+# параллельные запросы к разным моделям давали бы лишний swap. Если
+# используете внешний API с высоким лимитом — поднимите до 5.
 MAX_WORKERS = 1
 
 USER_AGENT = (

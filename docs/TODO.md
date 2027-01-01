@@ -107,18 +107,25 @@
       честно поймал переинтерпретации экстрактора (retailcrm, moysklad,
       carrotquest, kit-spb, custis, fbk, bitrix24, kamaz). Email найден у
       всех 7 email-gap, кроме kamaz (публичной почты статически нет).
-      См. `DONE.md`. **Следующее (после решения владельца):** Phase 2 —
+      См. `DONE.md`. **Phase 2 начата (решение владельца 01.01):**
+      п. 2.1 (единый provider + модели по ролям) сделан; дальше —
       роутер моделей и бенчмарк по ролям; оставшиеся 8 отклонений —
       материал для выбора extractor-модели.
 
 ## Phase 2 — локальная модельная система
 
-- [ ] Единый provider/client: `.env` — base URL + модель по роли.
-      Сейчас LLM зашит на Z.AI, два независимых OpenAI-клиента.
+- [x] Единый provider/client: `.env` — base URL + модель по роли.
+      **Сделано 01.01 (Phase 2.1):** `provider.py` (`make_client`,
+      base URL из config), `config.ROLE_MODELS` (extractor/judge/writer,
+      переопределение через `LLM_MODEL_*` в `.env`), `analyze_company` /
+      `judge_facts` / `generate_sequence` принимают параметр `model=`,
+      дефолт — роль. Удалены легаси Z.AI-скрипты; raw-кэш отсоединён от
+      git (`.gitignore` уже покрывал, файлы были закоммичены до паттерна).
+      +8 тестов (`test_provider_roles.py`), 82 passed.
       **GLM не возвращать** (решение 2027-01-01): основная — локальная
       `:8080`; внешний fallback — только если владелец решит, через тот же
       provider, без переписывания `llm.py`/`outreach.py`.
-      **Критерий:** смена модели — правка конфига, не кода.
+      **Критерий:** смена модели — правка конфига, не кода — выполнен.
 - [ ] Refusal-detection + роутер по ролям (см. `ROLES.md`).
       **Критерий:** `refused` отдельная метрика; uncensored — fallback,
       не основа.

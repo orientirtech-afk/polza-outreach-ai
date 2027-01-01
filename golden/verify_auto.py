@@ -71,12 +71,10 @@ def verify_record(record: dict, model: str, judge: str) -> dict:
     # croc.ru прошёл с seed-email, которого нет в тексте сайта).
     email = contacts.get("email")
 
-    llm.MODEL = model
-    analysis = llm.analyze_company(text)
+    analysis = llm.analyze_company(text, model=model)
     analysis.pop("_status", None)
 
-    llm.MODEL = judge
-    verdict = llm.judge_facts(text, analysis)
+    verdict = llm.judge_facts(text, analysis, model=judge)
 
     expected = rec.setdefault("expected", {})
     expected.update({

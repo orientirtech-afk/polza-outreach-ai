@@ -26,11 +26,10 @@ def test_verify_record_rejects_seed_email_fallback(monkeypatch):
                         lambda text, hint_domain=None: {"email": None, "mx_valid": False})
     monkeypatch.setattr(verify_auto, "crawl_site_with_status",
                         lambda site: ("не должен вызываться", "ok"))
-    monkeypatch.setattr(llm_mod, "MODEL", "m")
     monkeypatch.setattr(llm_mod, "analyze_company",
-                        lambda text: {"industry": "ИТ", "_status": "ok"})
+                        lambda text, model=None: {"industry": "ИТ", "_status": "ok"})
     monkeypatch.setattr(llm_mod, "judge_facts",
-                        lambda text, analysis: {"supported": True, "issues": []})
+                        lambda text, analysis, model=None: {"supported": True, "issues": []})
 
     rec = verify_auto.verify_record(record, "m", "j")
     assert rec["verified"] is False

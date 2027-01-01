@@ -19,17 +19,16 @@ import json
 import time
 import logging
 
-from openai import OpenAI
-
 from config import (
-    API_KEY, BASE_URL, MODEL,
+    ROLE_MODELS,
     LLM_MAX_RETRIES, LLM_RETRY_DELAY,
     EMAIL_MAX_WORDS, EMAIL_MAX_WORDS_HARD,
 )
+from provider import make_client
 
 logger = logging.getLogger(__name__)
 
-client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
+client = make_client()
 
 
 # =========================
@@ -144,14 +143,18 @@ def _validate_emails(emails: dict) -> list[str]:
 # =========================
 
 
-def generate_sequence(company: dict) -> dict:
-    """Генерация цепочки писем с валидацией и ретраями."""
+def generate_sequence(company: dict, model: str | None = None) -> dict:
+    """Генерация цепочки писем с валидацией и ретраями.
+
+    `model` — модель роли writer; по умолчанию ROLE_MODELS["writer"]
+    (правка конфига, не кода — Phase 2).
+    """
     user_msg = _user_message(company)
 
     for attempt in range(LLM_MAX_RETRIES):
         try:
             response = client.chat.completions.create(
-                model=MODEL,
+                model=model or ROLE_MODELS["writer"],
                 temperature=0.4,
                 response_format={"type": "json_object"},
                 messages=[
