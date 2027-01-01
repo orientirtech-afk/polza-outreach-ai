@@ -24,6 +24,7 @@ from urllib3.util.retry import Retry
 
 from config import (
     TIMEOUT, MAX_TEXT_LENGTH, USER_AGENT, PAGES_TO_CHECK, MAX_DISCOVERED_PAGES,
+    JS_FALLBACK,
 )
 
 logger = logging.getLogger(__name__)
@@ -235,7 +236,8 @@ def crawl_site_with_status(domain: str) -> tuple[str, str]:
     `site_unavailable` — ни одна.
 
     Порядок: discovery (robots/sitemap/ссылки), затем PAGES_TO_CHECK
-    как запасной вариант. Лимит — MAX_DISCOVERED_PAGES + len(PAGES_TO_CHECK).
+    как запасной вариант. Если статический краул не дал ничего —
+    JS-fallback через Playwright (config.JS_FALLBACK).
     """
     from status import OK, SITE_UNAVAILABLE
 
@@ -252,11 +254,19 @@ def crawl_site_with_status(domain: str) -> tuple[str, str]:
         if text:
             collected.append(f"SOURCE: {url}\nCONTENT: {text}")
 
-    for url in discover_urls(domain):
+    discovered = discover_urls(domain)
+    for url in discovered:
         try_fetch(url)
 
     for page in PAGES_TO_CHECK:
         try_fetch(urljoin(base_url, page.lstrip("/")))
+
+    if not collected and JS_FALLBACK:
+        from js_fetch import crawl_site_js
+
+        js_text, js_status = crawl_site_js(domain, urls=discovered)
+        if js_text:
+            return js_text, OK
 
     if not collected:
         return "", SITE_UNAVAILABLE

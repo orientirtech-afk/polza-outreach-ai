@@ -4,6 +4,25 @@
 > (если применимо) измерением. Гипотезы и решения — в `../WORKPLAN.md`
 > (§1a) и `TODO.md`. Новое — сверху, датой. Не удалять, только дополнять.
 
+## 2027-01-01 — Phase 1: JS-fallback через Playwright
+
+- `js_fetch.py`: rendered DOM → видимый текст (`document.body.innerText`),
+  Chromium headless, `domcontentloaded` + ожидание `networkidle`,
+  проверка редиректа на чужой домен, лимит `MAX_TEXT_LENGTH`.
+- `scraper.crawl_site_with_status`: при пустом статическом крауле включает
+  JS-fallback, если `config.JS_FALLBACK=true`. Статический краул не тронут.
+- `config.py`: `JS_FALLBACK` (env, по умолчанию true), `JS_TIMEOUT=30` секунд,
+  `JS_MAX_PAGES=10`. Исправлен баг: Playwright timeout переводится в мс.
+- `requirements.txt`: `playwright>=1.40`; Chromium 161 установлен через
+  `playwright install chromium`.
+- Живой прогон `cdek.ru` (был `site_unavailable`): **status=ok, 3663
+  символа, 13.1 с**.
+- Тесты `tests/test_js_fetch.py` (+7); старые scraper-тесты сделаны
+  offline (`JS_FALLBACK=False`), чтобы не ходить в сеть.
+  **58 passed in 0.76s**.
+- Запущен обход всех 22 `site_unavailable` записей корпуса; результат
+  будет добавлен после завершения.
+
 ## 2027-01-01 — `.venv` пересоздан (Phase 1, шаг 1)
 
 - Старый `.venv`: Python 3.12.10 из `C:\polza-test\polza-outreach-ai\.venv`,

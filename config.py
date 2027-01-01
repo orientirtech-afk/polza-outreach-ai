@@ -53,6 +53,12 @@ USER_AGENT = (
 # Discovery (Phase 1): сколько найденных страниц максимум обходить.
 MAX_DISCOVERED_PAGES = 12
 
+# JS-fallback (Phase 1): Playwright, только если статический краул дал пусто.
+# Вкл/выкл через .env: JS_FALLBACK=true/false; таймаут страницы: JS_TIMEOUT.
+JS_FALLBACK = os.getenv("JS_FALLBACK", "true").lower() in ("1", "true", "yes")
+JS_TIMEOUT = int(os.getenv("JS_TIMEOUT", "30"))
+JS_MAX_PAGES = int(os.getenv("JS_MAX_PAGES", "10"))
+
 # Страницы сайта, которые пробуем загрузить.
 # Заказ важен: первые — самые информативные для анализа ЛПР.
 PAGES_TO_CHECK = [

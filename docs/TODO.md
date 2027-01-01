@@ -36,8 +36,13 @@
       лимит `MAX_DISCOVERED_PAGES=12`; `crawl_site_with_status` обходит
       найденное, затем `PAGES_TO_CHECK` как fallback. `TIMEOUT` 5 → 15 с
       (в вехе статусов/кэша). 5 тестов, всего 39 passed.
-      **Остаётся:** JS-fallback через Playwright + прогон на 20–50 сайтах
-      (нужен golden-корпус) — в Phase 1/2 по факту.
+      **JS-fallback сделан 01.01:** `js_fetch.py` (Playwright Chromium,
+      rendered DOM → текст), включается только при `site_unavailable`;
+      конфиг `JS_FALLBACK`/`JS_TIMEOUT`/`JS_MAX_PAGES`. Живой прогон
+      `cdek.ru`: было `site_unavailable`, стало `ok`, 3663 символа, 13 с.
+      7 тестов, всего 58 passed.
+      **Остаётся:** дождаться обхода 22 `site_unavailable` и повторной
+      верификации восстановленных записей.
 - [x] Pydantic/JSON-схемы, проверки языка/формата; убрать `text[:9000]`
       (весь сайт — ctx 163840/262144).
       **Критерий:** ≥95% валидных structured outputs на golden-корпусе.

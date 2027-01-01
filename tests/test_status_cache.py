@@ -107,12 +107,14 @@ def test_normalize_result_keeps_shape():
 def test_crawl_site_with_status_all_failed(monkeypatch):
     monkeypatch.setattr(scraper, "fetch_html", lambda url: None)
     monkeypatch.setattr(scraper, "fetch_page", lambda url: None)
+    monkeypatch.setattr(scraper, "JS_FALLBACK", False)
     text, st = scraper.crawl_site_with_status("example.com")
     assert text == "" and st == "site_unavailable"
 
 
 def test_crawl_site_with_status_partial_ok(monkeypatch):
     monkeypatch.setattr(scraper, "fetch_html", lambda url: None)
+    monkeypatch.setattr(scraper, "JS_FALLBACK", False)
     calls = {"n": 0}
 
     def fake_fetch(url):
@@ -126,5 +128,6 @@ def test_crawl_site_with_status_partial_ok(monkeypatch):
 
 def test_crawl_site_wrapper_returns_text_only(monkeypatch):
     monkeypatch.setattr(scraper, "fetch_html", lambda url: None)
+    monkeypatch.setattr(scraper, "JS_FALLBACK", False)
     monkeypatch.setattr(scraper, "fetch_page", lambda url: "content" if url.endswith("/") or url == "https://example.com" else None)
     assert isinstance(scraper.crawl_site("example.com"), str)
