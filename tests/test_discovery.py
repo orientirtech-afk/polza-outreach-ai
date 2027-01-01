@@ -92,3 +92,32 @@ def test_crawl_dedupes_discovered_and_fixed_pages(monkeypatch):
     monkeypatch.setattr(scraper, "fetch_page", fake_fetch_page)
     scraper.crawl_site_with_status("example.com")
     assert len(calls) == len(set(calls))
+
+
+def test_crawl_per_page_budget(monkeypatch):
+    """Регрессия 01.01: огромная главная не должна отрезать контакт-страницы.
+
+    Каждая страница возвращает 20000 символов; главная получает отрезок
+    HOME_TEXT_BUDGET, остальные — PAGE_TEXT_BUDGET, поэтому страницы с
+    контактами попадают в текст, а общий бюджет MAX_TEXT_LENGTH соблюдается.
+    """
+    import config
+
+    pages = {"https://example.com": HOMEPAGE}
+    monkeypatch.setattr(scraper, "fetch_html", _fake_fetch_html(pages))
+
+    big = "x" * 20000
+    monkeypatch.setattr(scraper, "fetch_page", lambda url: big)
+    text, st = scraper.crawl_site_with_status("example.com")
+
+    assert st == "ok"
+    assert len(text) <= config.MAX_TEXT_LENGTH
+    # Контакт-страница дошла до текста, несмотря на огромную главную.
+    assert "SOURCE: https://example.com/contacts" in text
+    # Отрезок главной не больше HOME_TEXT_BUDGET (плюс служебные метки).
+    home_block = text.split("SOURCE:")[1].split("SOURCE:")[0]
+    assert len(home_block) <= config.HOME_TEXT_BUDGET + 100
+    # Остальные страницы — не больше PAGE_TEXT_BUDGET.
+    contacts_block = text.split("SOURCE: https://example.com/contacts")[1]
+    contacts_block = contacts_block.split("SOURCE:")[0]
+    assert len(contacts_block) <= config.PAGE_TEXT_BUDGET + 100

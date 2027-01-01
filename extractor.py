@@ -28,6 +28,17 @@ EMAIL_PATTERN = re.compile(
     r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}",
 )
 
+# Обфускация («pr [at] 1c-bitrix [dot] ru», «sale (at) fbk (dot) ru»,
+# «info at mindbox dot ru»): сайты защищают адреса от спам-сборов.
+# Собираем обратно в обычный вид (диагностика 01.01: bitrix24, kamaz —
+# почта компании была в HTML, но в обычном regex не ловилась).
+OBFUSCATED_EMAIL_PATTERN = re.compile(
+    r"([a-zA-Z0-9._%+\-]+)\s*(?:\[at\]|\(at\)|\s+at\s+)\s*"
+    r"([a-zA-Z0-9\-]+(?:\.[a-zA-Z0-9\-]+)*)\s*(?:\[dot\]|\(dot\)|\s+dot\s+)\s*"
+    r"([a-zA-Z]{2,})",
+    re.IGNORECASE,
+)
+
 JUNK_DOMAINS = {
     "example.com", "example.ru", "domain.com", "yourdomain.com",
     "sentry.io", "sentry-next.wixpress.com", "wixpress.com",
@@ -43,12 +54,16 @@ JUNK_LOCAL = {"your", "you", "email", "example", "name", "nobody"}
 
 
 def extract_emails(text: str) -> list[str]:
-    """Все уникальные валидные по формату email-ы."""
+    """Все уникальные валидные по формату email-ы (включая обфусцированные)."""
     if not text:
         return []
 
     raw = EMAIL_PATTERN.findall(text)
-    unique = list({e.lower() for e in raw})
+    obfuscated = [
+        f"{m.group(1)}@{m.group(2)}.{m.group(3)}"
+        for m in OBFUSCATED_EMAIL_PATTERN.finditer(text)
+    ]
+    unique = list({e.lower() for e in raw} | {e.lower() for e in obfuscated})
 
     valid = []
     for email in unique:

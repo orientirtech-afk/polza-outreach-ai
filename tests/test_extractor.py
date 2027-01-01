@@ -54,6 +54,26 @@ def test_extract_emails_filters_junk():
     assert "example@example.ru" not in emails
 
 
+def test_extract_emails_obfuscated_brackets():
+    """Регрессия 01.01: «pr [at] 1c-bitrix [dot] ru» не ловился regex'ом."""
+    text = "Пишите pr [at] 1c-bitrix [dot] ru или sale (at) fbk (dot) ru"
+    emails = extract_emails(text)
+    assert "pr@1c-bitrix.ru" in emails
+    assert "sale@fbk.ru" in emails
+
+
+def test_extract_emails_obfuscated_spaces():
+    text = "По вопросам поддержки: info at mindbox dot ru"
+    emails = extract_emails(text)
+    assert "info@mindbox.ru" in emails
+
+
+def test_extract_emails_obfuscated_and_plain_together():
+    text = "sales@corp.ru и поддержка: help [at] corp [dot] ru"
+    emails = extract_emails(text)
+    assert emails == ["sales@corp.ru", "help@corp.ru"]
+
+
 # =========================
 # choose_best_email
 # =========================
@@ -174,7 +194,7 @@ def test_clean_html_strips_scripts():
             <script>alert(1)</script>
             <style>.x { color: red; }</style>
             <nav>Menu</nav>
-            <footer>Footer</footer>
+            <footer>support@corp.ru</footer>
             <p>Hello World</p>
         </body>
     </html>
@@ -183,4 +203,22 @@ def test_clean_html_strips_scripts():
     assert "Hello World" in text
     assert "alert" not in text
     assert "Menu" not in text
-    assert "Footer" not in text
+    # footer НЕ вырезается: контакты компании часто в подвале (01.01).
+    assert "support@corp.ru" in text
+
+
+def test_clean_html_keeps_footer_contacts():
+    """Регрессия 01.01: email в footer терялся, экстрактор его не видел."""
+    html = ("<html><body><p>Текст компании</p>"
+            "<footer><a href='/partners'>Партнёры</a> info@corp.ru</footer>"
+            "</body></html>")
+    text = clean_html(html)
+    assert "info@corp.ru" in text
+
+
+def test_clean_html_appends_mailto_emails():
+    """Email только в href mailto:-ссылки — должен попасть в текст."""
+    html = ("<html><body><p>Напишите нам</p>"
+            "<a href='mailto:sales@corp.ru'>Форма связи</a></body></html>")
+    text = clean_html(html)
+    assert "sales@corp.ru" in text

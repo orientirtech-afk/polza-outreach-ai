@@ -24,7 +24,7 @@ from urllib3.util.retry import Retry
 
 from config import (
     TIMEOUT, MAX_TEXT_LENGTH, USER_AGENT, PAGES_TO_CHECK, MAX_DISCOVERED_PAGES,
-    JS_FALLBACK,
+    JS_FALLBACK, HOME_TEXT_BUDGET, PAGE_TEXT_BUDGET,
 )
 
 logger = logging.getLogger(__name__)
@@ -78,12 +78,28 @@ def get_domain(url: str) -> str:
 
 
 def clean_html(html: str) -> str:
-    """Удаляем технические теги, оставляем читаемый текст."""
+    """Удаляем технические теги, оставляем читаемый текст.
+
+    `footer` НЕ вырезаем: контакты компании (email, телефон) часто живут
+    именно в подвале (диагностика 01.01: sollers-auto, pixonic, pecom —
+    email был в raw-HTML, но вырезанный footer его прятал от экстрактора).
+    Email-ы из `mailto:`-ссылок дописываются в конец текста: адрес может
+    быть только в href, а текст ссылки — «Напишите нам».
+    """
     soup = BeautifulSoup(html, "lxml")
+
+    # Email-ы из mailto:-ссылок — реальные контакты, спрятанные в href.
+    mailtos: list[str] = []
+    for a in soup.find_all("a", href=True):
+        href = a["href"].strip()
+        if href.lower().startswith("mailto:"):
+            email = href[len("mailto:"):].split("?")[0].strip()
+            if email and email.lower() not in [m.lower() for m in mailtos]:
+                mailtos.append(email)
 
     remove_tags = [
         "script", "style", "noscript", "svg",
-        "footer", "nav", "form", "iframe",
+        "nav", "form", "iframe",
     ]
     for tag in remove_tags:
         for el in soup.find_all(tag):
@@ -91,6 +107,10 @@ def clean_html(html: str) -> str:
 
     text = " ".join(soup.stripped_strings)
     text = re.sub(r"\s+", " ", text)
+
+    missing = [e for e in mailtos if e.lower() not in text.lower()]
+    if missing:
+        text = (text + " " if text else "") + "Email: " + ", ".join(missing)
     return text.strip()[:MAX_TEXT_LENGTH]
 
 
@@ -245,21 +265,30 @@ def crawl_site_with_status(domain: str) -> tuple[str, str]:
     tried: set[str] = set()
     collected = []
 
-    def try_fetch(url: str):
+    def try_fetch(url: str) -> bool:
+        """Загрузить страницу; False — когда общий бюджет текста исчерпан."""
         key = url.rstrip("/")
         if key in tried or url.lower().split("?")[0].endswith(".xml"):
-            return  # sitemap.xml — для discovery, не для текста анализа
+            return True  # sitemap.xml — для discovery, не для текста анализа
         tried.add(key)
         text = fetch_page(url)
         if text:
-            collected.append(f"SOURCE: {url}\nCONTENT: {text}")
+            # Бюджет на страницу: первая (обычно главная) получает большой
+            # отрезок под факты о компании, остальные — малый под контакты
+            # и email. Иначе главная съедала все MAX_TEXT_LENGTH символов и
+            # контакт-страницы отрезались (диагностика 01.01).
+            budget = HOME_TEXT_BUDGET if not collected else PAGE_TEXT_BUDGET
+            collected.append(f"SOURCE: {url}\nCONTENT: {text[:budget]}")
+        return sum(len(b) for b in collected) < MAX_TEXT_LENGTH
 
     discovered = discover_urls(domain)
     for url in discovered:
-        try_fetch(url)
+        if not try_fetch(url):
+            break
 
     for page in PAGES_TO_CHECK:
-        try_fetch(urljoin(base_url, page.lstrip("/")))
+        if not try_fetch(urljoin(base_url, page.lstrip("/"))):
+            break
 
     if not collected and JS_FALLBACK:
         from js_fetch import crawl_site_js
