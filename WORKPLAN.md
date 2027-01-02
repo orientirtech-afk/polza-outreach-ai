@@ -102,13 +102,17 @@
 - One-command rerun + tests.
 - Export/send result, not only CSV.
 
-## 4. Immediate next steps
+## 4. Immediate next steps (обновлено 02.01; подробности — `docs/TODO.md`)
 
-1. Пересоздать `.venv`, 21 тест из него.
-2. Статусы + разделение кэша (raw / llm).
-3. Sitemap/link discovery + JS-fallback.
-4. Golden-корпус 20–50 сайтов.
-5. Бенчмарк моделей по ролям на корпусе, затем роутер.
+1. Phase 2 (остаток): refusal-detection + роутер, JSON-режим через
+   grammar, reasoning по ролям, writer-бенчмарк (5+5 писем глазами),
+   manifest прогонов.
+2. Phase 3 (продукт — «им может пользоваться каждый»): dynamic
+   discovery вместо seed-списка, provenance контактов, human
+   review/export, интеграция отправки, трекинг ответов + learning loop.
+3. Корпус: расширение выборки и замена 12 мёртвых сайтов; цитатная
+   экстракция (факт + цитата из текста) — против галлюцинаций
+   экстрактора.
 
 ## 5. Work log
 
