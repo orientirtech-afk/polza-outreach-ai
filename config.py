@@ -30,11 +30,14 @@ def _abs_path(p: str) -> str:
 # Переопределяется через .env: LLM_BASE_URL / LLM_MODEL / LLM_API_KEY.
 API_KEY = os.getenv("LLM_API_KEY", "local")
 BASE_URL = os.getenv("LLM_BASE_URL", "http://127.0.0.1:8080/v1")
-MODEL = os.getenv("LLM_MODEL", "qwen4-35b-a3b-stq")
+# Решение владельца 02.01: основная рабочая модель — agent-venus-35b-uncensored
+# (из суженного списка из 9 моделей; измеренный базис 01.01 — qwen4-35b-a3b-stq —
+# в пуле как fallback-кандидат).
+MODEL = os.getenv("LLM_MODEL", "agent-venus-35b-uncensored")
 
 # Модели по ролям (Phase 2): смена модели — правка конфига/.env, не кода.
 # Роли (docs/ROLES.md): extractor — извлечение фактов, judge — проверка
-# фактов, writer — письма. Значения по умолчанию — измеренный базис 01.01.
+# фактов, writer — письма. Дефолты — решение владельца 02.01.
 ROLE_MODELS = {
     "extractor": os.getenv("LLM_MODEL_EXTRACTOR", MODEL),
     "judge": os.getenv("LLM_MODEL_JUDGE", "mistral-5-nano"),

@@ -55,6 +55,16 @@
 - 01.01 (после верификации 31/50): 12 `site_unavailable` сайтов остаются
   в корпусе с явным статусом (решение владельца) — DoD «100% обработано»
   выполнено; пригодных эталонов 31/50.
+- 02.01 (решение владельца): пул кандидатов на `:8080` сужен до 9
+  моделей — `qwen4-35b-a3b-stq`, `qwen4-35b-a3b-uncensored-vision`,
+  `agent-venus-35b-uncensored`, `muse-glimmer-1.5-unbound-3bpw-vision`,
+  `muse-glimmer-1.5-coder393-efficientthink`, `inkling-2-mini`,
+  `gemma-4-26b-a4b-it`, `mistral-5-nano`, `qwen3.8-flash-next`.
+  Основная рабочая модель = **`agent-venus-35b-uncensored`**
+  (extractor/writer), судья = **`mistral-5-nano`**. Конфиг:
+  `config.MODEL` + `.env` обновлены; `qwen4-35b-a3b-stq` —
+  fallback-кандидат в пуле. Бенчмарк новой пары — следующий замер
+  (agent-venus-35b не-uncensored: filled 100%, judge не замерен).
 
 ## 2. Текущее состояние (снимок, 01.01, после краулер-фикса, ре-экстракции и Phase 2.1)
 
@@ -82,8 +92,11 @@
   seed-email + 3 за искажённую персонализацию. Починка 01.01: 3
   восстановлены → 11/50 verified; затем краулер-фикс + ре-экстракция →
   16/50.
-- Локально: `:8080`, GLM убрана. Git: remote GitHub, последний коммит —
-  см. `docs/DONE.md`.
+- Локально: `:8080`, GLM убрана. Продакшн-пара (решение владельца
+  02.01): extractor/writer `agent-venus-35b-uncensored` + judge
+  `mistral-5-nano`; пул кандидатов сужен до 9 моделей (см. §1a).
+  Бенчмарк новой пары — на следующем замере.
+- Git: remote GitHub, последний коммит — см. `docs/DONE.md`.
 - Дальше: Phase 2 продолжается. Бенчмарк экстракторов (частичный, 01.01,
   остановлен решением владельца): базис `qwen4-35b-a3b-stq` подтверждён —
   фактуальность 44.7% vs 31.6% у базового qwen4, у всех 8 кандидатов
@@ -159,3 +172,9 @@
   подтверждён (judge 44.7% vs 31.6% у базового qwen4; 4.5 с против
   64.4 с у mistral-5-nano). Пара сохраняется; результаты —
   `output/bench_extractors_20270101_1353.*`.
+- 2027-01-02: решение владельца — пул на `:8080` сужен до 9 моделей;
+  основная модель `agent-venus-35b-uncensored` (extractor/writer),
+  судья `mistral-5-nano`. `config.MODEL` + `.env` + `.env.example`
+  обновлены; `qwen4-35b-a3b-stq` — fallback-кандидат. Бенчмарк
+  новой пары — следующий замер (agent-venus-35b не-uncensored в
+  бенчмарке 01.01: filled 100%, judge не замерен).

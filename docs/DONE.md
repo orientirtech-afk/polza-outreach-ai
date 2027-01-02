@@ -4,6 +4,31 @@
 > (если применимо) измерением. Гипотезы и решения — в `../WORKPLAN.md`
 > (§1a) и `TODO.md`. Новое — сверху, датой. Не удалять, только дополнять.
 
+## 2027-01-02 — Решение владельца: основная модель agent-venus-35b-uncensored
+
+- Владелец сузил пул кандидатов на `:8080` (17 → **9 моделей**) и
+  решил: основная рабочая модель (extractor/writer) =
+  `agent-venus-35b-uncensored`, судья = `mistral-5-nano` (без изменений).
+- Итоговый пул (9): `qwen4-35b-a3b-stq`, `qwen4-35b-a3b-uncensored-vision`,
+  `agent-venus-35b-uncensored`, `muse-glimmer-1.5-unbound-3bpw-vision`,
+  `muse-glimmer-1.5-coder393-efficientthink`, `inkling-2-mini`,
+  `gemma-4-26b-a4b-it`, `mistral-5-nano`, `qwen3.8-flash-next`.
+- Конфиг: `config.MODEL` default + `.env` `LLM_MODEL` =
+  `agent-venus-35b-uncensored` (ROLE_MODELS extractor/writer
+  наследуют); judge — `mistral-5-nano`. `.env.example` приведён в вид.
+  Обе модели подтверждены в `/v1/models`; владелец переключил модель
+  на сервере.
+- **Заметки измерения (честно):**
+  - в бенчмарке 01.01 `agent-venus-35b` (не uncensored) дала **лучшую
+    заполненность 100%** (единственная из 8, 38/38), медiana 6.9 с;
+    judge-support по ней **не замерен** (прогон остановлен на 3/8);
+  - uncensored-вариант не замерен вовсе; по `ROLES.md` uncensored —
+    гипотеза (снижение refusals), не замена quality-контролю;
+  - `qwen4-35b-a3b-stq` (лидер фактуальности 44.7%) — fallback-кандидат
+    в пуле, не удалён.
+- Follow-up: бенчмарк новой пары на корпусе (judge-проход по экстракции
+  `agent-venus-35b-uncensored`) — на следующем прогоне.
+
 ## 2027-01-01 — Бенчмарк экстракторов: базис подтверждён (частичный прогон)
 
 - Харнесс `golden/bench_models.py` (`13029e6`): 8 кандидатов × 38 записей
