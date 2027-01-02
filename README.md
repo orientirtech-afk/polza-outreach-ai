@@ -51,12 +51,13 @@ output/*.csv
   сайтов (явные статусы). `golden/verify_auto.py` — автоматическая
   верификация, `golden/bench_models.py` — бенчмарк моделей.
 - **82 автотеста** (`pytest tests/ -v`).
-- **Продакшн-пара (решение владельца 02.01):** extractor/writer
-  `agent-venus-35b-uncensored` + judge `mistral-5-nano`. Бенчмарк
-  базиса (01.01, `output/bench_*`): `qwen4-35b-a3b-stq` — фактуальность
-  44.7% vs 31.6% у альтернативы; все 8 кандидатов дали 100% валидный
-  JSON — формат не дискриминирует, качество решает. Бенчмарк новой
-  пары — ожидается (agent-venus-35b: лучшая заполненность 100%).
+- **Продакшн-пара (решение владельца 02.01, подтверждено бенчмарком
+  02.01):** extractor/writer `agent-venus-35b-uncensored` + judge
+  `mistral-5-nano`. Бенчмарк `agent-venus-35b-uncensored` на 38
+  записях: **filled 100%, judge-supported 71.1%, issues 0.34, медиана
+  5.5 с** — против qwen4-stq (97.4% / 44.7% / 0.97 / 4.5 с, `output/
+  bench_*`). qwen4-stq — fallback-кандидат; пул сужен до 9 моделей
+  (см. `WORKPLAN.md` §1a).
 
 ## Текущий этап (02.01.2027)
 

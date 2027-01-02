@@ -63,8 +63,11 @@
   Основная рабочая модель = **`agent-venus-35b-uncensored`**
   (extractor/writer), судья = **`mistral-5-nano`**. Конфиг:
   `config.MODEL` + `.env` обновлены; `qwen4-35b-a3b-stq` —
-  fallback-кандидат в пуле. Бенчмарк новой пары — следующий замер
-  (agent-venus-35b не-uncensored: filled 100%, judge не замерен).
+  fallback-кандидат в пуле. Бенчмарк новой пары (02.01, 38 записей,
+  judge mistral-5-nano): **filled 100%, judge-supported 71.1%,
+  issues 0.34, медиана 5.5 с** — подтверждён, лучше qwen4-stq
+  (97.4% / 44.7% / 0.97 / 4.5 с). Результаты —
+  `output/bench_extractors_20270102_1513.*`.
 
 ## 2. Текущее состояние (снимок, 01.01, после краулер-фикса, ре-экстракции и Phase 2.1)
 
@@ -95,12 +98,16 @@
 - Локально: `:8080`, GLM убрана. Продакшн-пара (решение владельца
   02.01): extractor/writer `agent-venus-35b-uncensored` + judge
   `mistral-5-nano`; пул кандидатов сужен до 9 моделей (см. §1a).
-  Бенчмарк новой пары — на следующем замере.
+  Бенчмарк новой пары (02.01): filled 100%, judge 71.1% — см. §1a и
+  `docs/DONE.md`.
 - Git: remote GitHub, последний коммит — см. `docs/DONE.md`.
-- Дальше: Phase 2 продолжается. Бенчмарк экстракторов (частичный, 01.01,
-  остановлен решением владельца): базис `qwen4-35b-a3b-stq` подтверждён —
-  фактуальность 44.7% vs 31.6% у базового qwen4, у всех 8 кандидатов
-  100% JSON-валид; пара сохраняется, роутеру причин менять extractor нет.
+- Дальше: Phase 2 продолжается. Бенчмарк 02.01 (полный, 38 записей):
+  продакшн-модель `agent-venus-35b-uncensored` — **filled 100%,
+  judge-supported 71.1%, issues 0.34, медиана 5.5 с** — по цифрам
+  бьёт qwen4-stq (97.4% / 44.7% / 0.97 / 4.5 с) по заполненности и
+  фактуальности; qwen4-stq остаётся fallback-кандидатом.
+  Гипотезу о снижении refusals uncensored не подтвердил
+  (refusals 0 там и там) — прирост даёт фактуальность.
   Далее — refusal-detection, JSON-режим (grammar), reasoning по ролям,
   writer-бенчмарк. См. `docs/TODO.md`.
 
@@ -175,6 +182,12 @@
 - 2027-01-02: решение владельца — пул на `:8080` сужен до 9 моделей;
   основная модель `agent-venus-35b-uncensored` (extractor/writer),
   судья `mistral-5-nano`. `config.MODEL` + `.env` + `.env.example`
-  обновлены; `qwen4-35b-a3b-stq` — fallback-кандидат. Бенчмарк
-  новой пары — следующий замер (agent-venus-35b не-uncensored в
-  бенчмарке 01.01: filled 100%, judge не замерен).
+  обновлены; `qwen4-35b-a3b-stq` — fallback-кандидат.
+- 2027-01-02: бенчмарк `agent-venus-35b-uncensored` (judge
+  mistral-5-nano, 38 записей, `output/bench_extractors_20270102_1513.*`):
+  ok 100% / filled 100% / refusals 0 / bad_json 0; judge-supported
+  **71.1%**, issues 0.34, медиана 5.5 с (mean 5.9, max 13).
+  Сравнение с qwen4-stq на том же корпусе (97.4% / 44.7% / 0.97 / 4.5 с):
+  прирост по заполненности +2.6 п.п. и фактуальности +26.4 п.п.
+  судьи; цена — +1 с медианы. Решение владельца 02.01 подтверждено
+  измерением; qwen4-stq — fallback-кандидат.

@@ -14,8 +14,11 @@
    письма через writer, потом всё через judge. Один swap на этап.
 3. **«Бесплатно» — можно пере-прогонять.** Две независимые попытки + судья
    дешевле одного прохода «на глаз».
-4. **Uncensored — гипотеза, не качество.** Эффект на отказы не измерен
-   (LoRA rank 2, часть проекций). Fallback при refusal-detection.
+4. **Uncensored — измерено (02.01):** на golden-корпусе refusals 0 как
+   у uncensored, так и у qwen4-stq (гипотеза «снижает отказы» не
+   подтвердилась), но judge-supported **71.1% vs 44.7%** — выигрыш по
+   фактуальности. Продакшн-extractor/writer = `agent-venus-35b-uncensored`
+   (решение владельца 02.01). Fallback при refusal-detection — qwen4-stq.
 5. **Vision — второй слой.** Сначала Playwright (DOM + скриншот),
    потом vision-модель. Vision сама JS не рендерит.
 6. **Compaction ≠ память.** Состояние — в файлах (см. протокол ниже).
@@ -29,10 +32,10 @@
 | Стадия | Кто | Reasoning | Контроль |
 |---|---|---|---|
 | Скрапинг / raw-кэш | Python + Playwright (без LLM) | — | Статусы/таксономия; `cache/raw/` отдельно от `cache/llm/` |
-| Извлечение фактов | `gemma-4-12b-it` или `qwen4-35b-a3b-stq` | low | Строгий JSON-схема; provenance: утверждение → цитата |
+| Извлечение фактов | `agent-venus-35b-uncensored` (решение 02.01; qwen4-stq — fallback) | low | Строгий JSON-схема; provenance: утверждение → цитата |
 | Анализ компании / угол | `qwen4-35b-a3b-uncensored-vision` или `qwen3.8-flash-next` | high | Весь сайт, ctx 163840/262144; A/B на golden-корпусе |
 | Агентская координация | `agent-venus-35b` / `…-uncensored` | high | Группировать по модели, concurrency 1–2 |
-| Письмо | `mistral-5-nano` (judge-writer) или `qwen4-35b-a3b-stq` | high | Русский глазами (5 писем); uncensored-fallback при отказе |
+| Письмо | `agent-venus-35b-uncensored` (writer, решение 02.01); mistral-5-nano — judge-writer-кандидат | high | Русский глазами (5 писем); qwen4-stq fallback |
 | Финальная проверка (judge) | `mistral-5-nano` | high | Независимый проход: факты ≥90%, формат, тон |
 | Код / рефакторинг | `muse-glimmer-1.5-coder393-efficientthink` | medium/high | Тесты до и после |
 | Длинные документы | `gemma-4-26b-a4b-it` | high | ctx 262144, kv fp8 |
@@ -47,6 +50,10 @@
 - Измеренные tok/s (пробы на `:8080`): Qwen4-STQ 210.0, Venus base 171.9,
   Venus uncensored 186.7, Venus NVFP4 181.7, Gemma-26B 145.3,
   Coder393 STQ 112.4, Qwen3.8 64.6, Mistral 27.5–41.1, Gemma-12B 100.6.
+- Бенчмарк extractor'ов 02.01 (`bench_extractors_20270102_1513.*`,
+  38 записей, judge mistral-5-nano): Venus uncensored — filled 100%,
+  judge 71.1%, issues 0.34, 5.5 с медианы. qwen4-stq (01.01) — 97.4%,
+  44.7%, 0.97, 4.5 с. Venus uncensored — основная; qwen4-stq — fallback.
 
 ## MCP / инструменты
 
